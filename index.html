@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ScrollFeed — Research Study</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none}
+#splash{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:14px}
+#splash .logo{font-size:54px}
+#splash h1{color:#fff;font-size:30px;font-weight:800;letter-spacing:-1px}
+#splash p{color:rgba(255,255,255,.45);font-size:13px;text-align:center;line-height:1.65;max-width:240px}
+#start-btn{background:#FE2C55;color:#fff;border:none;border-radius:10px;padding:15px 52px;font-size:16px;font-weight:700;cursor:pointer;margin-top:4px}
+#start-btn:active{opacity:.85}
+#splash-note{font-size:11px;color:rgba(255,255,255,.22)}
+#prog{position:fixed;top:0;left:0;height:3px;background:#FE2C55;z-index:500;width:0%;transition:width 1s linear;pointer-events:none}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:200;padding:13px 16px 6px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.72) 0%,transparent 100%)}
+.tabs{display:flex;gap:18px}
+.tab{font-size:15px;font-weight:600;color:rgba(255,255,255,.4);padding-bottom:4px}
+.tab.on{color:#fff;border-bottom:2.5px solid #fff}
+#timer{font-size:12px;font-weight:600;color:#fff;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);border:.5px solid rgba(255,255,255,.2);border-radius:20px;padding:5px 13px}
+#app{position:fixed;inset:0;display:none;overflow:hidden}
+#feed{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none}
+#feed::-webkit-scrollbar{display:none}
+.card{position:relative;width:100%;height:100vh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000;display:block}
+.card canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.grd{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.92) 0%,rgba(0,0,0,.1) 40%,rgba(0,0,0,.0) 60%,rgba(0,0,0,.35) 100%)}
+.cat{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:10;background:rgba(0,0,0,.52);backdrop-filter:blur(10px);border:.5px solid rgba(255,255,255,.25);border-radius:20px;padding:5px 15px;white-space:nowrap;font-size:12px;font-weight:500;color:rgba(255,255,255,.92);pointer-events:none}
+.sidebar{position:absolute;right:11px;bottom:105px;z-index:10;display:flex;flex-direction:column;align-items:center;gap:22px}
+.sb-i{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
+.av{width:46px;height:46px;border-radius:50%;border:2.5px solid #FE2C55;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff}
+.ic{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.16);backdrop-filter:blur(8px);border:.5px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:22px;transition:transform .15s;cursor:pointer}
+.ic:active{transform:scale(.87)}
+.sc{font-size:11px;font-weight:500;color:rgba(255,255,255,.85)}
+.info{position:absolute;left:14px;right:74px;bottom:60px;z-index:10}
+.usr{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.hdl{font-size:14px;font-weight:700;color:#fff}
+.flw{font-size:11px;font-weight:600;border:1.5px solid rgba(255,255,255,.75);border-radius:5px;padding:2px 10px;color:#fff;background:transparent;cursor:pointer;flex-shrink:0}
+.flw.on{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3)}
+.ttl{font-size:13.5px;font-weight:700;color:#fff;line-height:1.4;margin-bottom:4px}
+.cap{font-size:12.5px;color:rgba(255,255,255,.8);line-height:1.55;margin-bottom:7px}
+.aud{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.65)}
+.disc{display:inline-block;animation:spin 4s linear infinite;font-size:14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hpop{position:absolute;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0}
+.hpop span{font-size:90px;transform:scale(0) rotate(-12deg);transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
+.hpop.show{opacity:1}
+.hpop.show span{transform:scale(1) rotate(0deg)}
+#botnav{position:fixed;bottom:0;left:0;right:0;height:56px;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);border-top:.5px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-around;z-index:200}
+.ni{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.nic{font-size:22px;opacity:.35}
+.nic.on{opacity:1}
+.nlb{font-size:10px;color:rgba(255,255,255,.35)}
+.nlb.on{color:#fff}
+.nplus{width:42px;height:26px;background:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#000;font-weight:900}
+#end{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:9999;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px}
+#end h2{color:#fff;font-size:24px;font-weight:800;margin-bottom:14px}
+#end p{color:rgba(255,255,255,.6);font-size:14px;line-height:1.75;max-width:280px}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="logo">📱</div>
+  <h1>ScrollFeed</h1>
+  <p>Research study · 15-minute short video session</p>
+  <button id="start-btn" onclick="go()">▶  Start Session</button>
+  <p id="splash-note">Timer begins when you tap Start</p>
+</div>
+<div id="prog"></div>
+<div id="topbar">
+  <div class="tabs"><span class="tab">Following</span><span class="tab on">For You</span></div>
+  <span id="timer">15:00</span>
+</div>
+<div id="app"><div id="feed"></div></div>
+<div id="botnav">
+  <div class="ni"><span class="nic on">⊞</span><span class="nlb on">Home</span></div>
+  <div class="ni"><span class="nic">🔍</span><span class="nlb">Discover</span></div>
+  <div class="ni"><div class="nplus">＋</div></div>
+  <div class="ni"><span class="nic">📬</span><span class="nlb">Inbox</span></div>
+  <div class="ni"><span class="nic">👤</span><span class="nlb">Me</span></div>
+</div>
+<div id="end">
+  <div style="font-size:60px;margin-bottom:18px">✅</div>
+  <h2>Session complete</h2>
+  <p>Your 15-minute session has ended.<br><br>Please return to the researcher and proceed with the next cognitive task.</p>
+</div>
+
+<script>
+// ─── CANVAS SCENE RENDERERS ───────────────────────────────────────────────
+// Each scene is a fully animated canvas "video" that loops continuously.
+// Animations run at 60fps using requestAnimationFrame.
+// Categories: Travel, Animals, Food, Funny, Storytelling
+
+const SCENES = {
+
+// ── TRAVEL SCENES ─────────────────────────────────────────────────────────
+travel_ocean(ctx,w,h,t){
+  // Animated ocean waves at sunset
+  const sky=ctx.createLinearGradient(0,0,0,h*.6);
+  sky.addColorStop(0,'#1a0533');sky.addColorStop(.5,'#c45e2a');sky.addColorStop(1,'#e8834a');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h*.6);
+  // Sun
+  ctx.beginPath();ctx.arc(w*.5,h*.28,h*.07,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,220,100,0.9)';ctx.fill();
+  ctx.beginPath();ctx.arc(w*.5,h*.28,h*.085,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,200,50,0.25)';ctx.fill();
+  // Water
+  for(let i=0;i<8;i++){
+    const y=h*.58+i*(h*.06);
+    const wave=Math.sin(t*.8+i*.7)*12;
+    const g=ctx.createLinearGradient(0,y,0,y+h*.06);
+    g.addColorStop(0,`hsl(${200+i*4},${60+i*3}%,${18+i*4}%)`);
+    g.addColorStop(1,`hsl(${200+i*4},${60+i*3}%,${14+i*3}%)`);
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(0,y+wave);
+    for(let x=0;x<=w;x+=20){
+      const wy=y+Math.sin(t*.7+x*.018+i*.5)*8+wave;
+      ctx.lineTo(x,wy);
+    }
+    ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+  }
+  // Sun reflection
+  ctx.fillStyle='rgba(255,180,50,0.15)';
+  ctx.fillRect(w*.42,h*.58,w*.16,h*.42);
+  // Shimmer
+  for(let i=0;i<6;i++){
+    const sx=w*(.42+i*.03)+Math.sin(t*1.2+i)*10;
+    const sy=h*.65+i*22;
+    ctx.fillStyle=`rgba(255,220,100,${.3-i*.04})`;
+    ctx.fillRect(sx,sy,w*.04,3);
+  }
+},
+
+travel_mountains(ctx,w,h,t){
+  // Mountain sunrise with moving clouds
+  const sky=ctx.createLinearGradient(0,0,0,h);
+  sky.addColorStop(0,'#0d1b3e');sky.addColorStop(.4,'#1e3a6e');sky.addColorStop(.7,'#c67c4e');sky.addColorStop(1,'#e8a56a');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  // Moving clouds
+  for(let i=0;i<4;i++){
+    const cx=(t*15+i*180)%(w+200)-100;
+    const cy=h*(.12+i*.06);
+    ctx.fillStyle=`rgba(255,220,180,${.25-i*.04})`;
+    ctx.beginPath();ctx.ellipse(cx,cy,80+i*20,25+i*8,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(cx+40,cy-10,60,20,0,0,Math.PI*2);ctx.fill();
+  }
+  // Mountains back
+  [[.0,'#1a2744'],[.15,'#223060'],[.25,'#2a3878']].forEach(([o,c],i)=>{
+    ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,h);
+    for(let x=0;x<=w;x+=5){
+      const y=h*(.55-o)+Math.sin(x*.015+i)*h*.15+Math.sin(x*.008+i*.7)*h*.08;
+      ctx.lineTo(x,y);
+    }
+    ctx.lineTo(w,h);ctx.closePath();ctx.fill();
+  });
+  // Snow caps
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  [w*.2,w*.5,w*.75].forEach(mx=>{
+    ctx.beginPath();ctx.moveTo(mx,h*.22);ctx.lineTo(mx-30,h*.32);ctx.lineTo(mx+30,h*.32);ctx.closePath();ctx.fill();
+  });
+  // Foreground hills
+  const fg=ctx.createLinearGradient(0,h*.7,0,h);
+  fg.addColorStop(0,'#0d1f0d');fg.addColorStop(1,'#061006');
+  ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(0,h);
+  for(let x=0;x<=w;x+=8){ctx.lineTo(x,h*.75+Math.sin(x*.02+1)*h*.05);}
+  ctx.lineTo(w,h);ctx.closePath();ctx.fill();
+  // Stars
+  for(let i=0;i<30;i++){
+    const sx=(i*137.5)%w,sy=(i*83)%(h*.35);
+    const br=.3+Math.sin(t*2+i)*.25;
+    ctx.fillStyle=`rgba(255,255,255,${br})`;
+    ctx.fillRect(sx,sy,1.5,1.5);
+  }
+},
+
+travel_forest(ctx,w,h,t){
+  // Sunlight through forest canopy
+  const bg=ctx.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#0a1a08');bg.addColorStop(.4,'#0d2209');bg.addColorStop(1,'#1a3d10');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Light rays
+  for(let i=0;i<8;i++){
+    const angle=-.3+i*.1;
+    const intensity=.06+Math.sin(t*.5+i)*.03;
+    ctx.save();ctx.globalAlpha=intensity;
+    ctx.fillStyle='#ffe599';
+    ctx.beginPath();
+    const lx=w*(.1+i*.12);
+    ctx.moveTo(lx,0);ctx.lineTo(lx+50,0);
+    ctx.lineTo(lx+100+angle*200,h);ctx.lineTo(lx+50+angle*200,h);
+    ctx.closePath();ctx.fill();ctx.restore();
+  }
+  // Tree trunks
+  for(let i=0;i<10;i++){
+    const tx=w*(i*.11-.02);
+    const th=h*(.3+Math.random()*.2);
+    ctx.fillStyle=`hsl(25,${30+i*3}%,${8+i*2}%)`;
+    ctx.fillRect(tx,h-th,18+i*3,th);
+  }
+  // Canopy layers
+  for(let layer=0;layer<5;layer++){
+    const y=h*(.05+layer*.1);
+    ctx.fillStyle=`hsla(${115+layer*5},${55-layer*5}%,${12+layer*4}%,${.9-layer*.1})`;
+    ctx.beginPath();ctx.moveTo(0,y);
+    for(let x=0;x<=w;x+=15){
+      const ny=y+Math.sin(x*.04+t*.3+layer)*20+Math.sin(x*.02+t*.15)*15;
+      ctx.lineTo(x,ny);
+    }
+    ctx.lineTo(w,0);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
+  }
+  // Ground mist
+  const mist=ctx.createLinearGradient(0,h*.85,0,h);
+  mist.addColorStop(0,'transparent');mist.addColorStop(1,'rgba(180,220,160,0.12)');
+  ctx.fillStyle=mist;ctx.fillRect(0,h*.85,w,h*.15);
+  // Floating particles (dust/spores)
+  for(let i=0;i<20;i++){
+    const px=(i*67+t*12)%w;
+    const py=h*(.3+Math.sin(t*.4+i*1.3)*.2)+(i*h/20);
+    ctx.fillStyle=`rgba(255,240,150,${.3+Math.sin(t+i)*.15})`;
+    ctx.beginPath();ctx.arc(px,py,1.5,0,Math.PI*2);ctx.fill();
+  }
+},
+
+travel_city(ctx,w,h,t){
+  // City skyline at night with lights
+  ctx.fillStyle='#050510';ctx.fillRect(0,0,w,h);
+  // Stars
+  for(let i=0;i<60;i++){
+    const sx=(i*97)%w,sy=(i*53)%(h*.4);
+    ctx.fillStyle=`rgba(255,255,255,${.2+Math.sin(t*2.5+i)*.15})`;
+    ctx.beginPath();ctx.arc(sx,sy,Math.random()+.5,0,Math.PI*2);ctx.fill();
+  }
+  // Building silhouettes
+  const builds=[
+    [w*.02,h*.35,w*.08,h*.65],[w*.12,h*.25,w*.07,h*.75],[w*.21,h*.4,w*.06,h*.6],
+    [w*.29,h*.2,w*.09,h*.8],[w*.4,h*.3,w*.07,h*.7],[w*.49,h*.15,w*.1,h*.85],
+    [w*.61,h*.28,w*.08,h*.72],[w*.71,h*.38,w*.06,h*.62],[w*.79,h*.22,w*.09,h*.78],
+    [w*.9,h*.32,w*.1,h*.68]
+  ];
+  builds.forEach(([x,y,bw,bh])=>{
+    ctx.fillStyle='#080818';ctx.fillRect(x,y,bw,h-y);
+    // Windows
+    for(let wy=y+10;wy<h*.85;wy+=16){
+      for(let wx=x+5;wx<x+bw-8;wx+=12){
+        const on=Math.sin(t*.2+wx+wy)>.1;
+        if(on){
+          ctx.fillStyle=`rgba(${220+Math.random()*35},${180+Math.random()*40},${80+Math.random()*60},${.7+Math.random()*.3})`;
+          ctx.fillRect(wx,wy,7,9);
+        }
+      }
+    }
+  });
+  // Moving cars on ground
+  for(let i=0;i<5;i++){
+    const cx=((t*80+i*200)%(w+100))-50;
+    ctx.fillStyle=i%2===0?'rgba(255,80,80,.8)':'rgba(255,220,220,.6)';
+    ctx.fillRect(cx,h*.93,22,6);
+    if(i%2===0){ctx.fillStyle='rgba(255,30,30,.4)';ctx.fillRect(cx-15,h*.93+2,16,3);}
+    else{ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(cx+20,h*.93+2,18,3);}
+  }
+  // Neon glow reflection on ground
+  const ref=ctx.createLinearGradient(0,h*.88,0,h);
+  ref.addColorStop(0,'transparent');ref.addColorStop(1,'rgba(80,80,180,0.15)');
+  ctx.fillStyle=ref;ctx.fillRect(0,h*.88,w,h*.12);
+},
+
+travel_beach(ctx,w,h,t){
+  // Tropical beach with moving water
+  const sky=ctx.createLinearGradient(0,0,0,h*.5);
+  sky.addColorStop(0,'#0077b6');sky.addColorStop(1,'#48cae4');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h*.5);
+  // Clouds
+  for(let i=0;i<3;i++){
+    const cx=(t*8+i*220)%(w+200)-100;
+    ctx.fillStyle='rgba(255,255,255,0.88)';
+    ctx.beginPath();ctx.ellipse(cx,h*.12+i*30,70,22,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(cx+30,h*.1+i*30,50,18,0,0,Math.PI*2);ctx.fill();
+  }
+  // Ocean gradient
+  for(let i=0;i<6;i++){
+    const y=h*(.5+i*.05);
+    const wave=Math.sin(t*.8+i*.6)*8;
+    const g=ctx.createLinearGradient(0,y,0,y+h*.05);
+    g.addColorStop(0,`hsl(${195+i*4},${75-i*5}%,${42+i*5}%)`);
+    g.addColorStop(1,`hsl(${195+i*4},${72-i*5}%,${36+i*4}%)`);
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(0,y+wave);
+    for(let x=0;x<=w;x+=12){ctx.lineTo(x,y+Math.sin(t*.7+x*.02+i*.4)*6+wave);}
+    ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+  }
+  // Foam
+  ctx.fillStyle='rgba(255,255,255,0.25)';
+  ctx.beginPath();ctx.moveTo(0,h*.78);
+  for(let x=0;x<=w;x+=8){ctx.lineTo(x,h*.78+Math.sin(t+x*.03)*4);}
+  ctx.lineTo(w,h*.8);ctx.lineTo(0,h*.8);ctx.closePath();ctx.fill();
+  // Sand
+  const sand=ctx.createLinearGradient(0,h*.8,0,h);
+  sand.addColorStop(0,'#f2d06b');sand.addColorStop(1,'#c9a84c');
+  ctx.fillStyle=sand;ctx.fillRect(0,h*.8,w,h*.2);
+  // Palm trees
+  [w*.05,w*.88].forEach((px,pi)=>{
+    const sway=Math.sin(t*.6+pi)*.06;
+    ctx.fillStyle='#3d2008';ctx.save();
+    ctx.translate(px,h);ctx.rotate(sway);
+    ctx.fillRect(-6,0,-3,-(h*.35));ctx.restore();
+    // Leaves
+    for(let l=0;l<6;l++){
+      const angle=l*(Math.PI/3)+sway+t*.2;
+      ctx.strokeStyle='#1a5c0a';ctx.lineWidth=6;
+      ctx.beginPath();
+      ctx.moveTo(px,h-.35*h);
+      ctx.quadraticCurveTo(px+Math.cos(angle)*60,h-.35*h+Math.sin(angle)*30,px+Math.cos(angle)*100,h-.35*h+Math.sin(angle)*60);
+      ctx.stroke();
+    }
+  });
+},
+
+travel_aurora(ctx,w,h,t){
+  ctx.fillStyle='#010a14';ctx.fillRect(0,0,w,h);
+  // Stars
+  for(let i=0;i<80;i++){
+    const sx=(i*83)%w,sy=(i*61)%(h*.5);
+    ctx.fillStyle=`rgba(255,255,255,${.1+Math.sin(t*1.5+i)*.1})`;
+    ctx.beginPath();ctx.arc(sx,sy,.8,0,Math.PI*2);ctx.fill();
+  }
+  // Aurora bands
+  const colors=['#00ff88','#00ddff','#8844ff','#ff44aa','#00ffcc'];
+  for(let band=0;band<5;band++){
+    const by=h*(.08+band*.08)+Math.sin(t*.3+band*.7)*20;
+    const g=ctx.createLinearGradient(0,by,0,by+h*.2);
+    g.addColorStop(0,'transparent');
+    g.addColorStop(.3,colors[band]+'66');
+    g.addColorStop(.7,colors[band]+'33');
+    g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(0,by);
+    for(let x=0;x<=w;x+=5){
+      const ny=by+Math.sin(x*.008+t*.4+band)*(h*.08)+Math.sin(x*.02+t*.6)*20;
+      ctx.lineTo(x,ny);
+    }
+    for(let x=w;x>=0;x-=5){
+      const ny=by+h*.2+Math.sin(x*.008+t*.35+band)*(h*.06);
+      ctx.lineTo(x,ny);
+    }
+    ctx.closePath();ctx.fill();
+  }
+  // Snowy ground
+  ctx.fillStyle='#e8f4f8';ctx.fillRect(0,h*.88,w,h*.12);
+  // Snow hills
+  ctx.fillStyle='#d0e8f0';ctx.beginPath();ctx.moveTo(0,h*.88);
+  for(let x=0;x<=w;x+=10){ctx.lineTo(x,h*.88-Math.sin(x*.015)*18);}
+  ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+  // Trees silhouette
+  for(let i=0;i<7;i++){
+    const tx=w*.05+i*(w*.13);
+    ctx.fillStyle='#02080f';
+    ctx.beginPath();ctx.moveTo(tx,h*.88);ctx.lineTo(tx-12,h*.88);ctx.lineTo(tx-8,h*.7);
+    ctx.lineTo(tx-14,h*.7);ctx.lineTo(tx,h*.5);ctx.lineTo(tx+14,h*.7);
+    ctx.lineTo(tx+8,h*.7);ctx.lineTo(tx+12,h*.88);ctx.closePath();ctx.fill();
+  }
+},
+
+travel_desert(ctx,w,h,t){
+  const sky=ctx.createLinearGradient(0,0,0,h*.55);
+  sky.addColorStop(0,'#0d0520');sky.addColorStop(.3,'#4a1560');sky.addColorStop(.7,'#c45020');sky.addColorStop(1,'#f07830');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h*.55);
+  // Sun near horizon
+  ctx.fillStyle='rgba(255,200,50,.9)';
+  ctx.beginPath();ctx.arc(w*.6,h*.5,h*.04,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,180,30,.2)';
+  ctx.beginPath();ctx.arc(w*.6,h*.5,h*.08,0,Math.PI*2);ctx.fill();
+  // Sand dunes
+  const dunes=[['#c8882a',h*.42],['#b07520',h*.48],['#986018',h*.52],['#805010',h*.58]];
+  dunes.forEach(([c,base],i)=>{
+    ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,h);
+    for(let x=0;x<=w;x+=6){
+      const dy=base+Math.sin(x*.006+i*.8+t*.05)*h*.12+Math.sin(x*.014+i)*(h*.06);
+      ctx.lineTo(x,dy);
+    }
+    ctx.lineTo(w,h);ctx.closePath();ctx.fill();
+    // Dune ridge highlight
+    ctx.strokeStyle=`rgba(255,220,150,0.15)`;ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let x=0;x<=w;x+=6){
+      const dy=base+Math.sin(x*.006+i*.8+t*.05)*h*.12+Math.sin(x*.014+i)*(h*.06);
+      x===0?ctx.moveTo(x,dy):ctx.lineTo(x,dy);
+    }
+    ctx.stroke();
+  });
+  // Wind particles
+  for(let i=0;i<15;i++){
+    const px=((t*30+i*80)%(w+50))-25;
+    const py=h*(.55+i*.015);
+    ctx.fillStyle=`rgba(200,160,80,${.15+Math.sin(t+i)*.08})`;
+    ctx.fillRect(px,py,20+i,1.5);
+  }
+},
+
+// ── ANIMAL SCENES ─────────────────────────────────────────────────────────
+animal_savannah(ctx,w,h,t){
+  const sky=ctx.createLinearGradient(0,0,0,h*.6);
+  sky.addColorStop(0,'#1a3a6e');sky.addColorStop(.5,'#c05a20');sky.addColorStop(1,'#e8883c');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h*.6);
+  // Sun
+  ctx.fillStyle='rgba(255,200,80,.85)';
+  ctx.beginPath();ctx.arc(w*.7,h*.28,h*.055,0,Math.PI*2);ctx.fill();
+  // Distant acacia
+  [w*.15,w*.55,w*.8].forEach(tx=>{
+    // Trunk
+    ctx.fillStyle='#2a1a08';ctx.fillRect(tx-4,h*.45,8,h*.2);
+    // Canopy flat top
+    ctx.fillStyle='rgba(15,50,8,0.7)';
+    ctx.beginPath();ctx.ellipse(tx,h*.42,50,15,0,0,Math.PI*2);ctx.fill();
+  });
+  // Ground - golden grass
+  const grass=ctx.createLinearGradient(0,h*.6,0,h);
+  grass.addColorStop(0,'#c8901a');grass.addColorStop(.5,'#a87014');grass.addColorStop(1,'#8a5a0a');
+  ctx.fillStyle=grass;ctx.fillRect(0,h*.58,w,h*.42);
+  // Grass blades
+  for(let i=0;i<40;i++){
+    const gx=w*(i/40);const gy=h*.6+Math.random()*h*.1;
+    const sway=Math.sin(t*.7+i*.4)*.12;
+    ctx.strokeStyle=`rgba(200,160,30,${.3+Math.random()*.3})`;
+    ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(gx,gy);
+    ctx.quadraticCurveTo(gx+sway*30,gy-20,gx+sway*50,gy-35);ctx.stroke();
+  }
+  // Animated lion silhouette walking
+  const lx=(t*18)%(w+120)-60;
+  const ly=h*.68;
+  ctx.fillStyle='#3a2010';
+  // body
+  ctx.beginPath();ctx.ellipse(lx,ly,35,22,0,0,Math.PI*2);ctx.fill();
+  // head
+  ctx.beginPath();ctx.arc(lx+38,ly-5,20,0,Math.PI*2);ctx.fill();
+  // mane
+  ctx.fillStyle='#1a0c06';
+  ctx.beginPath();ctx.arc(lx+38,ly-5,25,0,Math.PI*2);ctx.fill();
+  // legs walking
+  [[-20,-28,-10,2],[0,-22,10,2],[10,-28,20,2],[-10,-22,0,2]].forEach(([x1,lgy,x2,o],i)=>{
+    const legSway=Math.sin(t*3+i*1.57)*12;
+    ctx.strokeStyle='#3a2010';ctx.lineWidth=7;ctx.beginPath();
+    ctx.moveTo(lx+x1,ly+12);ctx.lineTo(lx+x2+legSway,ly+35);ctx.stroke();
+  });
+  // tail
+  ctx.strokeStyle='#3a2010';ctx.lineWidth=5;ctx.beginPath();
+  ctx.moveTo(lx-35,ly);ctx.quadraticCurveTo(lx-55,ly-20+Math.sin(t*2)*8,lx-60,ly-10);ctx.stroke();
+},
+
+animal_ocean(ctx,w,h,t){
+  // Underwater ocean scene with swimming fish
+  const bg=ctx.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#006994');bg.addColorStop(.5,'#004c6d');bg.addColorStop(1,'#002a40');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Light shafts from surface
+  for(let i=0;i<6;i++){
+    const lx=w*(i*.18+.02);
+    const sway=Math.sin(t*.3+i)*.15;
+    ctx.save();ctx.globalAlpha=.06+Math.sin(t*.4+i)*.03;
+    ctx.fillStyle='#88ccff';
+    ctx.beginPath();ctx.moveTo(lx,0);ctx.lineTo(lx+30,0);
+    ctx.lineTo(lx+60+sway*100,h);ctx.lineTo(lx+30+sway*100,h);
+    ctx.closePath();ctx.fill();ctx.restore();
+  }
+  // Coral reef bottom
+  for(let i=0;i<8;i++){
+    const cx=w*(i*.13+.02);
+    const ch=h*(.15+Math.random()*.15);
+    ctx.fillStyle=`hsl(${i%2===0?0:280},${60+i*5}%,${30+i*3}%)`;
+    ctx.beginPath();ctx.ellipse(cx,h,20+i*5,ch,0,0,Math.PI);ctx.fill();
+    // Coral branches
+    for(let b=0;b<4;b++){
+      ctx.strokeStyle=`hsl(${i%2===0?10:290},65%,45%)`;
+      ctx.lineWidth=4-b;ctx.beginPath();
+      ctx.moveTo(cx,h-ch);
+      ctx.quadraticCurveTo(cx+b*15*(b%2===0?1:-1),h-ch-30,cx+b*20*(b%2===0?1:-1),h-ch-50);
+      ctx.stroke();
+    }
+  }
+  // Swimming fish
+  for(let f=0;f<8;f++){
+    const fx=((t*(20+f*5)+f*120)%(w+80))-40;
+    const fy=h*(.15+f*.08)+Math.sin(t*.5+f*1.2)*20;
+    const fc=`hsl(${f*45},80%,55%)`;
+    ctx.fillStyle=fc;
+    // Fish body
+    ctx.beginPath();ctx.ellipse(fx,fy,18,9,0,0,Math.PI*2);ctx.fill();
+    // Fish tail
+    ctx.beginPath();ctx.moveTo(fx-18,fy);
+    ctx.lineTo(fx-30,fy-10+Math.sin(t*4+f)*5);
+    ctx.lineTo(fx-30,fy+10+Math.sin(t*4+f)*5);
+    ctx.closePath();ctx.fill();
+    // Eye
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fx+10,fy-2,3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#000';ctx.beginPath();ctx.arc(fx+11,fy-2,1.5,0,Math.PI*2);ctx.fill();
+  }
+  // Bubbles
+  for(let b=0;b<12;b++){
+    const bx=w*(.1+b*.08)+Math.sin(t*.4+b)*.8;
+    const by=((t*25+b*60)%(h+40));
+    ctx.strokeStyle=`rgba(150,220,255,${.4-by/h*.3})`;
+    ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(bx,h-by,3+b*.5,0,Math.PI*2);ctx.stroke();
+  }
+},
+
+animal_birds(ctx,w,h,t){
+  const sky=ctx.createLinearGradient(0,0,0,h);
+  sky.addColorStop(0,'#87ceeb');sky.addColorStop(.6,'#b0e2f5');sky.addColorStop(1,'#e0f4fe');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  // White clouds
+  [[w*.1,h*.15],[w*.5,h*.08],[w*.75,h*.2],[w*.3,h*.25]].forEach(([cx,cy],i)=>{
+    const drift=Math.sin(t*.2+i)*.5;
+    ctx.fillStyle='rgba(255,255,255,0.92)';
+    ctx.beginPath();ctx.ellipse(cx+drift,cy,80+i*20,28+i*5,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(cx+40+drift,cy-12,60,22,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(cx-30+drift,cy-8,50,20,0,0,Math.PI*2);ctx.fill();
+  });
+  // Flying eagle
+  const ex=w*.5+Math.sin(t*.3)*w*.25;
+  const ey=h*.3+Math.sin(t*.4)*h*.1;
+  const ws=Math.sin(t*2)*.15; // wing flap
+  ctx.fillStyle='#2a1a0a';
+  // Body
+  ctx.beginPath();ctx.ellipse(ex,ey,30,12,0,0,Math.PI*2);ctx.fill();
+  // Wings spread
+  ctx.save();ctx.translate(ex,ey);
+  ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-40,ws*80-20,-80,ws*60);
+  ctx.lineTo(-85,ws*65+5);ctx.quadraticCurveTo(-45,ws*85-15,0,8);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(40,ws*80-20,80,ws*60);
+  ctx.lineTo(85,ws*65+5);ctx.quadraticCurveTo(45,ws*85-15,0,8);ctx.closePath();ctx.fill();
+  ctx.restore();
+  // Tail
+  ctx.fillStyle='rgba(255,255,255,0.5)';
+  ctx.beginPath();ctx.moveTo(ex-28,ey);ctx.lineTo(ex-45,ey+8);ctx.lineTo(ex-40,ey);ctx.closePath();ctx.fill();
+  // Small flock birds in V formation
+  for(let i=0;i<12;i++){
+    const bx=w*.15+i*(i<6?-i*18:i*18-108)+Math.sin(t*.5)*30;
+    const by=h*.12+Math.abs(i-6)*12+Math.sin(t*.5+i*.3)*8;
+    const bws=Math.sin(t*3+i)*.08;
+    ctx.strokeStyle='rgba(30,30,30,0.8)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(bx-15,by+bws*12);ctx.lineTo(bx,by);ctx.lineTo(bx+15,by+bws*12);ctx.stroke();
+  }
+  // Green hills bottom
+  const hill=ctx.createLinearGradient(0,h*.75,0,h);
+  hill.addColorStop(0,'#4a9a20');hill.addColorStop(1,'#2d6010');
+  ctx.fillStyle=hill;ctx.beginPath();ctx.moveTo(0,h);
+  for(let x=0;x<=w;x+=8){ctx.lineTo(x,h*.82-Math.sin(x*.01)*h*.08);}
+  ctx.lineTo(w,h);ctx.closePath();ctx.fill();
+},
+
+animal_butterfly(ctx,w,h,t){
+  // Garden scene with butterflies
+  const bg=ctx.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#87ceeb');bg.addColorStop(.5,'#9de88a');bg.addColorStop(1,'#5ab840');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Flowers
+  for(let i=0;i<12;i++){
+    const fx=w*(i*.09+.02);
+    const fy=h*(.65+Math.sin(i*1.3)*.1);
+    // Stem
+    ctx.strokeStyle='#2a7a10';ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(fx,h);ctx.lineTo(fx+Math.sin(t*.3+i)*5,fy);ctx.stroke();
+    // Petals
+    const colors=['#ff6b9d','#ff9f45','#fff94c','#c565ff','#ff4545'];
+    const pc=colors[i%colors.length];
+    for(let p=0;p<6;p++){
+      const pa=(p/6)*Math.PI*2;
+      ctx.fillStyle=pc;
+      ctx.beginPath();ctx.ellipse(fx+Math.cos(pa)*14,fy+Math.sin(pa)*14,10,6,pa,0,Math.PI*2);ctx.fill();
+    }
+    ctx.fillStyle='#ffe04a';ctx.beginPath();ctx.arc(fx,fy,7,0,Math.PI*2);ctx.fill();
+  }
+  // Butterflies
+  for(let b=0;b<6;b++){
+    const bx=w*(.1+b*.16)+Math.sin(t*.8+b*1.3)*40;
+    const by=h*(.25+b*.06)+Math.sin(t*.9+b)*.15*h;
+    const flap=Math.sin(t*4+b*1.2);
+    const bc=`hsl(${b*55+t*20},85%,55%)`;
+    // Wings
+    ctx.fillStyle=bc;
+    ctx.save();ctx.translate(bx,by);
+    // Upper wings
+    ctx.beginPath();ctx.ellipse(-15*Math.abs(flap),0,22*Math.abs(flap),15,-.4,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(15*Math.abs(flap),0,22*Math.abs(flap),15,.4,0,Math.PI*2);ctx.fill();
+    // Lower wings
+    ctx.fillStyle=bc+'88';
+    ctx.beginPath();ctx.ellipse(-12*Math.abs(flap),10,16*Math.abs(flap),12,-.6,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(12*Math.abs(flap),10,16*Math.abs(flap),12,.6,0,Math.PI*2);ctx.fill();
+    // Body
+    ctx.fillStyle='#1a1a0a';ctx.beginPath();ctx.ellipse(0,0,3,12,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+},
+
+animal_night_creatures(ctx,w,h,t){
+  ctx.fillStyle='#030810';ctx.fillRect(0,0,w,h);
+  // Moon
+  ctx.fillStyle='rgba(255,250,220,.92)';
+  ctx.beginPath();ctx.arc(w*.75,h*.18,h*.07,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#040c18';ctx.beginPath();ctx.arc(w*.79,h*.16,h*.065,0,Math.PI*2);ctx.fill();
+  // Stars
+  for(let i=0;i<80;i++){
+    const sx=(i*97)%w,sy=(i*73)%(h*.55);
+    ctx.fillStyle=`rgba(255,255,255,${.15+Math.sin(t*1.5+i)*.12})`;
+    ctx.beginPath();ctx.arc(sx,sy,.8+Math.random()*.5,0,Math.PI*2);ctx.fill();
+  }
+  // Forest silhouette
+  ctx.fillStyle='#01050a';
+  for(let i=0;i<15;i++){
+    const tx=w*(i*.07);const th=h*(.3+Math.random()*.2);
+    ctx.beginPath();ctx.moveTo(tx,h*.65);ctx.lineTo(tx+8,h*.65-th);ctx.lineTo(tx+16,h*.65);ctx.closePath();ctx.fill();
+    ctx.fillRect(tx+6,h*.65,4,h*.35);
+  }
+  // Fireflies
+  for(let f=0;f<20;f++){
+    const fx=w*(.1+f*.045)+Math.sin(t*.7+f*1.2)*30;
+    const fy=h*(.35+f*.015)+Math.cos(t*.6+f)*25;
+    const glow=.5+Math.sin(t*3+f*1.8)*.5;
+    ctx.fillStyle=`rgba(180,255,100,${glow*.7})`;
+    ctx.beginPath();ctx.arc(fx,fy,2.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=`rgba(180,255,100,${glow*.2})`;
+    ctx.beginPath();ctx.arc(fx,fy,6,0,Math.PI*2);ctx.fill();
+  }
+  // Flying bats
+  for(let b=0;b<5;b++){
+    const bx=((t*35+b*160)%(w+80))-40;
+    const by=h*(.2+b*.05)+Math.sin(t*1.5+b)*20;
+    const bws=Math.sin(t*5+b)*.2;
+    ctx.fillStyle='rgba(10,10,20,0.9)';
+    ctx.save();ctx.translate(bx,by);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-12,bws*20-8,-22,bws*15);ctx.lineTo(-20,bws*18+5);ctx.quadraticCurveTo(-10,bws*22-5,0,5);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(12,bws*20-8,22,bws*15);ctx.lineTo(20,bws*18+5);ctx.quadraticCurveTo(10,bws*22-5,0,5);ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
+  // Owl eyes glow
+  const owx=w*.12,owy=h*.52;
+  ctx.fillStyle=`rgba(255,200,0,${.4+Math.sin(t*2)*.2})`;
+  ctx.beginPath();ctx.arc(owx,owy,8,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(owx+20,owy,8,0,Math.PI*2);ctx.fill();
+},
+
+// ── FOOD SCENES ───────────────────────────────────────────────────────────
+food_sizzle(ctx,w,h,t){
+  ctx.fillStyle='#0a0604';ctx.fillRect(0,0,w,h);
+  // Dark kitchen background
+  ctx.fillStyle='#12090a';ctx.fillRect(0,0,w,h*.3);
+  ctx.fillStyle='#1a0e08';ctx.fillRect(0,h*.3,w,h*.4);
+  // Cast iron pan
+  ctx.fillStyle='#0d0d0d';ctx.beginPath();ctx.ellipse(w*.5,h*.6,w*.4,w*.18,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#222';ctx.lineWidth=8;ctx.stroke();
+  ctx.strokeStyle='#333';ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(w*.5,h*.6,w*.37,w*.15,0,0,Math.PI*2);ctx.stroke();
+  // Glowing steak
+  ctx.fillStyle='#8b2500';ctx.beginPath();ctx.ellipse(w*.5,h*.62,w*.28,w*.12,-.1,0,Math.PI*2);ctx.fill();
+  // Sear marks
+  ctx.strokeStyle='#2a0a00';ctx.lineWidth=6;
+  for(let i=0;i<4;i++){
+    ctx.beginPath();ctx.moveTo(w*.3+i*w*.08,h*.56);ctx.lineTo(w*.25+i*w*.08,h*.7);ctx.stroke();
+  }
+  // Maillard crust glow
+  const crust=ctx.createRadialGradient(w*.5,h*.62,0,w*.5,h*.62,w*.3);
+  crust.addColorStop(0,'rgba(255,120,20,.25)');crust.addColorStop(1,'transparent');
+  ctx.fillStyle=crust;ctx.fillRect(0,0,w,h);
+  // Steam particles
+  for(let s=0;s<20;s++){
+    const sx=w*(.3+s*.025)+Math.sin(t*.8+s)*(20+s*3);
+    const sy=h*.55-((t*40+s*30)%(h*.5));
+    const sa=1-(sy>h*.5?0:(h*.55-sy)/(h*.5))*1.5;
+    ctx.fillStyle=`rgba(255,220,180,${Math.max(0,sa*.12)})`;
+    ctx.beginPath();ctx.arc(sx,sy,2+s*.5,0,Math.PI*2);ctx.fill();
+  }
+  // Fat sizzle droplets
+  for(let d=0;d<8;d++){
+    const dx=w*(.3+d*.06)+Math.sin(t*3+d)*5;
+    const dy=h*.63+Math.cos(t*3+d)*5;
+    const ds=Math.random();
+    if(ds>.7){ctx.fillStyle='rgba(255,160,20,.6)';ctx.beginPath();ctx.arc(dx,dy,2,0,Math.PI*2);ctx.fill();}
+  }
+  // Heat shimmer
+  ctx.save();ctx.globalAlpha=.04+Math.sin(t*4)*.02;
+  for(let i=0;i<3;i++){
+    ctx.fillStyle='rgba(255,100,0,1)';
+    ctx.beginPath();ctx.arc(w*(.35+i*.15),h*.65,w*.06,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+},
+
+food_pour(ctx,w,h,t){
+  ctx.fillStyle='#12080a';ctx.fillRect(0,0,w,h);
+  // Surface / table
+  ctx.fillStyle='#1a0e0a';ctx.fillRect(0,h*.65,w,h*.35);
+  // Honey / liquid jar
+  ctx.fillStyle='#3a2210';ctx.fillRect(w*.35,h*.05,w*.3,h*.45);
+  // Glass shine
+  ctx.fillStyle='rgba(255,230,150,.08)';ctx.fillRect(w*.38,h*.07,w*.04,h*.41);
+  ctx.fillStyle='#2a1808';ctx.fillRect(w*.37,h*.05,w*.3,h*.02);
+  // Honey in jar
+  const honeyY=h*.15;
+  ctx.fillStyle='#d4820a';ctx.fillRect(w*.37,honeyY,w*.28,h*.34);
+  ctx.fillStyle='#e89a12';ctx.fillRect(w*.37,honeyY,w*.28,h*.04);
+  // Pour stream
+  const streamX=w*.5;
+  const streamStart=h*.49;
+  const splashY=h*.72;
+  // Stream wobble
+  for(let seg=0;seg<30;seg++){
+    const sy=streamStart+seg*(splashY-streamStart)/30;
+    const sw=8-seg*.15;
+    const swob=Math.sin(t*3+seg*.4)*sw*.4;
+    const alpha=.85+Math.sin(t*2+seg)*.15;
+    ctx.fillStyle=`rgba(210,130,10,${alpha})`;
+    ctx.fillRect(streamX-sw/2+swob,sy,sw,6);
+  }
+  // Honey pool spreading
+  const poolR=80+Math.sin(t*.5)*10;
+  const poolG=ctx.createRadialGradient(streamX,splashY,0,streamX,splashY,poolR);
+  poolG.addColorStop(0,'rgba(200,120,8,.9)');poolG.addColorStop(.6,'rgba(180,100,6,.7)');poolG.addColorStop(1,'rgba(160,85,4,0)');
+  ctx.fillStyle=poolG;ctx.beginPath();ctx.ellipse(streamX,splashY,poolR,poolR*.25,0,0,Math.PI*2);ctx.fill();
+  // Drips off edges
+  for(let d=0;d<4;d++){
+    const dy=splashY+20+d*8+Math.sin(t*2+d)*3;
+    const dx=streamX-poolR*.6+d*poolR*.4;
+    if(dy<h*.85){ctx.fillStyle='rgba(200,120,8,.5)';ctx.fillRect(dx,dy,4,6);}
+  }
+  // Shimmer
+  ctx.fillStyle=`rgba(255,220,80,${.08+Math.sin(t*3)*.04})`;
+  ctx.beginPath();ctx.ellipse(streamX,splashY,poolR*.4,poolR*.1,0,0,Math.PI*2);ctx.fill();
+},
+
+food_baking(ctx,w,h,t){
+  const warm=ctx.createLinearGradient(0,0,0,h);
+  warm.addColorStop(0,'#1a0a06');warm.addColorStop(1,'#2a1408');
+  ctx.fillStyle=warm;ctx.fillRect(0,0,w,h);
+  // Oven glow
+  ctx.fillStyle='rgba(255,120,20,.08)';ctx.fillRect(0,0,w,h*.4);
+  // Bread loaf
+  const bx=w*.5,by=h*.55;
+  // Bottom
+  ctx.fillStyle='#8b4a08';ctx.fillRect(w*.2,by,w*.6,h*.2);
+  // Top dome
+  const breadG=ctx.createRadialGradient(bx,by-h*.04,0,bx,by,w*.32);
+  breadG.addColorStop(0,'#d4780c');breadG.addColorStop(.5,'#b05c08');breadG.addColorStop(1,'#8b4206');
+  ctx.fillStyle=breadG;ctx.beginPath();ctx.ellipse(bx,by,w*.32,h*.18,0,0,Math.PI,true);ctx.fill();
+  // Score lines on bread
+  ctx.strokeStyle='rgba(80,30,4,.6)';ctx.lineWidth=3;
+  for(let i=0;i<3;i++){
+    ctx.beginPath();ctx.moveTo(w*.28+i*w*.15,by);
+    ctx.quadraticCurveTo(w*.28+i*w*.15,by-h*.12,w*.28+i*w*.15+20,by-h*.16);ctx.stroke();
+  }
+  // Crust shimmer
+  ctx.fillStyle=`rgba(255,180,60,${.1+Math.sin(t*2)*.05})`;
+  ctx.beginPath();ctx.ellipse(bx,by-h*.04,w*.28,h*.08,-.1,0,Math.PI*2);ctx.fill();
+  // Steam
+  for(let s=0;s<12;s++){
+    const sx=w*.3+s*w*.036;
+    const sy=(h*.38-((t*30+s*20)%(h*.35)));
+    const sa=.15-((h*.38-sy)/(h*.35))*.15;
+    if(sa>0){
+      ctx.strokeStyle=`rgba(255,200,150,${sa})`;ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(sx,sy);
+      ctx.quadraticCurveTo(sx+Math.sin(t+s)*12,sy-15,sx+Math.sin(t+s+1)*8,sy-28);ctx.stroke();
+    }
+  }
+  // Butter melting
+  const butY=by+10;
+  ctx.fillStyle='rgba(255,220,80,.7)';
+  ctx.beginPath();ctx.ellipse(bx+20,butY,30,8,-.1,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,200,60,.4)';
+  for(let d=0;d<3;d++){ctx.fillRect(bx+d*20-10,butY+6,8,3+d*2);}
+},
+
+food_coffee(ctx,w,h,t){
+  ctx.fillStyle='#0a0806';ctx.fillRect(0,0,w,h);
+  // Coffee mug
+  const mx=w*.5,my=h*.55;
+  // Mug body
+  ctx.fillStyle='#2a2218';ctx.beginPath();ctx.ellipse(mx,my+h*.02,w*.22,w*.22*.3,0,0,Math.PI*2);ctx.fill();
+  ctx.fillRect(w*.28,h*.32,w*.44,h*.26);
+  ctx.fillStyle='#1a1612';ctx.beginPath();ctx.ellipse(mx,h*.32,w*.22,w*.22*.3,0,0,Math.PI*2);ctx.fill();
+  // Handle
+  ctx.strokeStyle='#2a2218';ctx.lineWidth=10;ctx.beginPath();
+  ctx.arc(w*.74,my-h*.02,w*.06,-.6,1,false);ctx.stroke();
+  // Coffee surface
+  const coffeeG=ctx.createRadialGradient(mx,h*.34,0,mx,h*.34,w*.2);
+  coffeeG.addColorStop(0,'#3d2a14');coffeeG.addColorStop(.6,'#2a1a0c');coffeeG.addColorStop(1,'#1a0e08');
+  ctx.fillStyle=coffeeG;ctx.beginPath();ctx.ellipse(mx,h*.34,w*.2,w*.2*.3,0,0,Math.PI*2);ctx.fill();
+  // Latte art - leaf pattern
+  ctx.save();ctx.beginPath();ctx.ellipse(mx,h*.34,w*.2,w*.2*.3,0,0,Math.PI*2);ctx.clip();
+  const leafAngle=t*.2;
+  for(let petal=0;petal<6;petal++){
+    const pa=(petal/6)*Math.PI*2+leafAngle;
+    ctx.fillStyle=`rgba(200,170,120,${.4+Math.sin(t+petal)*.1})`;
+    ctx.beginPath();ctx.ellipse(mx+Math.cos(pa)*w*.07,h*.34+Math.sin(pa)*w*.035*.7,w*.05,w*.025*.7,pa,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle='rgba(220,190,140,.3)';ctx.beginPath();ctx.arc(mx,h*.34,w*.035,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  // Steam
+  for(let s=0;s<6;s++){
+    const sx=w*(.4+s*.04)+Math.sin(t*.5+s)*8;
+    const sy=h*.28-((t*25+s*18)%(h*.25));
+    const sa=.1-Math.max(0,(h*.28-sy))/(h*.25)*.1;
+    if(sa>0){
+      ctx.strokeStyle=`rgba(200,180,160,${sa})`;ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.moveTo(sx,sy+20);
+      ctx.quadraticCurveTo(sx+Math.sin(t+s)*10,sy,sx+Math.sin(t+s+1)*6,sy-15);ctx.stroke();
+    }
+  }
+  // Surface sheen
+  ctx.fillStyle=`rgba(255,220,150,${.06+Math.sin(t*2)*.02})`;
+  ctx.beginPath();ctx.ellipse(mx-w*.04,h*.33,w*.06,w*.02,-.3,0,Math.PI*2);ctx.fill();
+},
+
+food_dessert(ctx,w,h,t){
+  const bg=ctx.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#0a0606');bg.addColorStop(1,'#160c0a');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Plate
+  ctx.fillStyle='#f0ece4';ctx.beginPath();ctx.ellipse(w*.5,h*.68,w*.4,w*.4*.2,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#e8e4da';ctx.beginPath();ctx.ellipse(w*.5,h*.68,w*.35,w*.35*.2*.8,0,0,Math.PI*2);ctx.fill();
+  // Chocolate cake
+  ctx.fillStyle='#2a0e08';ctx.fillRect(w*.3,h*.4,w*.4,h*.28);
+  // Layers
+  const layers=[['#4a1a0e',0],['#3a1408',h*.06],['#4a1a0e',h*.12],['#1a0a06',h*.18]];
+  layers.forEach(([c,o])=>{ctx.fillStyle=c;ctx.fillRect(w*.3,h*.4+o,w*.4,h*.06);});
+  // Top
+  const topG=ctx.createRadialGradient(w*.5,h*.4,0,w*.5,h*.4,w*.22);
+  topG.addColorStop(0,'#3a1808');topG.addColorStop(1,'#1a0a04');
+  ctx.fillStyle=topG;ctx.beginPath();ctx.ellipse(w*.5,h*.4,w*.2,w*.2*.25,0,0,Math.PI*2);ctx.fill();
+  // Lava flowing
+  const lavaY=h*.53+Math.sin(t*.5)*2;
+  ctx.fillStyle='rgba(200,60,10,.9)';
+  ctx.beginPath();ctx.moveTo(w*.55,h*.4);
+  ctx.quadraticCurveTo(w*.57,lavaY,w*.52,lavaY+h*.04);
+  ctx.quadraticCurveTo(w*.48,lavaY+h*.08,w*.5,lavaY+h*.12);
+  ctx.lineTo(w*.46,lavaY+h*.12);
+  ctx.quadraticCurveTo(w*.44,lavaY+h*.08,w*.46,lavaY+h*.04);
+  ctx.quadraticCurveTo(w*.48,lavaY,w*.5,h*.4);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,100,20,.5)';ctx.beginPath();ctx.arc(w*.53,lavaY+h*.02,6,0,Math.PI*2);ctx.fill();
+  // Powdered sugar
+  for(let p=0;p<20;p++){
+    const px=w*(.35+p*.015)+Math.sin(t+p)*3;
+    const py=h*.38+Math.random()*.02*h;
+    ctx.fillStyle=`rgba(255,255,255,${.4+Math.random()*.3})`;
+    ctx.beginPath();ctx.arc(px,py,1+Math.random(),0,Math.PI*2);ctx.fill();
+  }
+  // Glow
+  const glow=ctx.createRadialGradient(w*.5,h*.55,0,w*.5,h*.55,w*.2);
+  glow.addColorStop(0,`rgba(200,60,10,${.12+Math.sin(t*2)*.05})`);
+  glow.addColorStop(1,'transparent');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+},
+
+// ── FUNNY SCENES ──────────────────────────────────────────────────────────
+funny_dog(ctx,w,h,t){
+  const bg=ctx.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#87ceeb');bg.addColorStop(1,'#5da832');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Lawn
+  ctx.fillStyle='#4a8a1e';ctx.fillRect(0,h*.65,w,h*.35);
+  // Dog body (golden retriever style)
+  const dx=w*.4+Math.sin(t*3)*5;
+  const dy=h*.55;
+  const bounce=Math.abs(Math.sin(t*3))*8;
+  // Body
+  ctx.fillStyle='#c8820a';ctx.beginPath();ctx.ellipse(dx,dy-bounce,55,35,0,0,Math.PI*2);ctx.fill();
+  // Head
+  ctx.beginPath();ctx.arc(dx+52,dy-bounce-12,28,0,Math.PI*2);ctx.fill();
+  // Snout
+  ctx.fillStyle='#d49020';ctx.beginPath();ctx.ellipse(dx+72,dy-bounce-8,16,12,0,0,Math.PI*2);ctx.fill();
+  // Nose
+  ctx.fillStyle='#1a0a0a';ctx.beginPath();ctx.arc(dx+82,dy-bounce-8,5,0,Math.PI*2);ctx.fill();
+  // Eyes happy squint
+  ctx.fillStyle='#1a1a1a';ctx.beginPath();ctx.arc(dx+58,dy-bounce-18,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(dx+56,dy-bounce-20,2,0,Math.PI*2);ctx.fill();
+  // Tongue out wagging
+  ctx.fillStyle='#e8485a';
+  ctx.beginPath();ctx.ellipse(dx+76,dy-bounce+2+Math.sin(t*5)*3,7,10,Math.sin(t*5)*.3,0,Math.PI*2);ctx.fill();
+  // Floppy ear
+  ctx.fillStyle='#b07008';ctx.beginPath();
+  ctx.ellipse(dx+38,dy-bounce-8,12,22,-.4+Math.sin(t*2)*.15,0,Math.PI*2);ctx.fill();
+  // Tail wagging
+  const tailSwing=Math.sin(t*6)*0.6;
+  ctx.strokeStyle='#c8820a';ctx.lineWidth=10;
+  ctx.beginPath();ctx.moveTo(dx-52,dy-bounce);
+  ctx.quadraticCurveTo(dx-75,dy-bounce-20+tailSwing*30,dx-65,dy-bounce-40+tailSwing*50);ctx.stroke();
+  // Running legs
+  [[-30,-10,-15,2],[0,-5,15,2],[10,-10,25,2],[-20,-5,-5,2]].forEach(([x1,y1,x2,y2],i)=>{
+    const leg=Math.sin(t*6+i*1.57)*20;
+    ctx.strokeStyle='#b07008';ctx.lineWidth=8;ctx.beginPath();
+    ctx.moveTo(dx+x1,dy-bounce+30);ctx.lineTo(dx+x2+leg,dy-bounce+55);ctx.stroke();
+    ctx.fillStyle='#8a5606';ctx.beginPath();ctx.arc(dx+x2+leg,dy-bounce+55,5,0,Math.PI*2);ctx.fill();
+  });
+  // Ball
+  const ballX=dx+180+Math.sin(t*1.5)*30;
+  ctx.fillStyle='#e8a014';ctx.beginPath();ctx.arc(ballX,h*.72,14,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(ballX,h*.72,14,0,Math.PI*2);ctx.stroke();
+  // Excitement text
+  if(Math.sin(t*2)>.7){
+    ctx.fillStyle='rgba(255,220,50,.9)';ctx.font=`bold ${h*.06}px Arial`;
+    ctx.fillText('BALL! 🎾',dx-20,dy-bounce-60);
+  }
+},
+
+funny_cat(ctx,w,h,t){
+  const bg=ctx.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#c8e0f4');bg.addColorStop(1,'#e8f4fa');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Table / shelf
+  ctx.fillStyle='#8b4a20';ctx.fillRect(0,h*.45,w,h*.05);
+  ctx.fillStyle='#7a3a18';ctx.fillRect(0,h*.5,w,h*.5);
+  // Cup wobbling near edge
+  const cupX=w*.65+Math.sin(t*.3)*5;
+  const tipped=Math.min(t*.05,0.4);
+  ctx.save();ctx.translate(cupX,h*.45);ctx.rotate(tipped);
+  ctx.fillStyle='#3a6aaa';ctx.beginPath();ctx.moveTo(-15,-40);ctx.lineTo(15,-40);ctx.lineTo(18,0);ctx.lineTo(-18,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(-12,-38,5,35);
+  ctx.restore();
+  // Water spilling if tipped enough
+  if(tipped>.2){
+    for(let d=0;d<8;d++){
+      const dropX=cupX+15+d*8;
+      const dropY=h*.45-d*15+Math.sin(t*3+d)*5;
+      if(dropY<h*.9){
+        ctx.fillStyle='rgba(100,160,255,.6)';ctx.beginPath();ctx.arc(dropX,dropY,3,0,Math.PI*2);ctx.fill();
+      }
+    }
+  }
+  // Cat sitting watching
+  const cx=w*.3,cy=h*.35;
+  // Body
+  ctx.fillStyle='#808080';ctx.beginPath();ctx.ellipse(cx,cy+40,40,50,0,0,Math.PI*2);ctx.fill();
+  // Head
+  ctx.beginPath();ctx.arc(cx,cy,35,0,Math.PI*2);ctx.fill();
+  // Ears
+  ctx.fillStyle='#808080';ctx.beginPath();ctx.moveTo(cx-22,cy-25);ctx.lineTo(cx-32,cy-52);ctx.lineTo(cx-8,cy-32);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(cx+22,cy-25);ctx.lineTo(cx+32,cy-52);ctx.lineTo(cx+8,cy-32);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#c88080';ctx.beginPath();ctx.moveTo(cx-19,cy-28);ctx.lineTo(cx-26,cy-46);ctx.lineTo(cx-10,cy-34);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(cx+19,cy-28);ctx.lineTo(cx+26,cy-46);ctx.lineTo(cx+10,cy-34);ctx.closePath();ctx.fill();
+  // Eyes watching cup (narrow judging)
+  ctx.fillStyle='#1a1a1a';
+  const eyeDir=Math.atan2(h*.45-cy,cupX-cx);
+  [cx-12,cx+12].forEach(ex=>{
+    ctx.beginPath();ctx.ellipse(ex,cy-5,7,4,eyeDir*.1,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(60,180,60,.8)';ctx.beginPath();ctx.ellipse(ex,cy-5,5,3,eyeDir*.1,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#1a1a1a';ctx.beginPath();ctx.ellipse(ex,cy-5,3,2,eyeDir*.1,0,Math.PI*2);ctx.fill();
+  });
+  // Paw raised about to push
+  const pawRaise=Math.min(1,t*.08);
+  ctx.fillStyle='#808080';ctx.beginPath();
+  ctx.arc(cx+35,cy+20-pawRaise*25,12,0,Math.PI*2);ctx.fill();
+  // Whiskers
+  [[-1,2],[0,0],[1,2]].forEach(([dy2,t2],i)=>{
+    ctx.strokeStyle='rgba(255,255,255,0.7)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(cx-5,cy+5+i*4);ctx.lineTo(cx-50,cy+5+dy2*4+i*4);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(cx+5,cy+5+i*4);ctx.lineTo(cx+50,cy+5+dy2*4+i*4);ctx.stroke();
+  });
+  // Judging expression label
+  ctx.fillStyle='rgba(30,30,30,.75)';ctx.beginPath();ctx.roundRect(cx-55,cy-90,110,26,8);ctx.fill();
+  ctx.fillStyle='white';ctx.font=`bold ${h*.024}px Arial`;ctx.textAlign='center';
+  ctx.fillText('...deliberate 😒',cx,cy-72);ctx.textAlign='left';
+},
+
+funny_animals(ctx,w,h,t){
+  const bg=ctx.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#5aaa28');bg.addColorStop(1,'#3a7814');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Park path
+  ctx.fillStyle='#c8b890';
+  ctx.beginPath();ctx.moveTo(0,h*.6);ctx.lineTo(w,h*.55);ctx.lineTo(w,h*.75);ctx.lineTo(0,h*.8);ctx.closePath();ctx.fill();
+  // Animated ducks in a line
+  const lineSpeed=t*25;
+  for(let d=0;d<6;d++){
+    const duckX=((lineSpeed+d*90)%(w+120))-60;
+    const duckY=h*.62+d*2;
+    const bobble=Math.sin(t*4+d)*.008*h;
+    const waddle=Math.sin(t*6+d)*5;
+    // Duck body
+    ctx.fillStyle='#f0f0e8';ctx.beginPath();ctx.ellipse(duckX,duckY+bobble,22,14,0,0,Math.PI*2);ctx.fill();
+    // Head
+    ctx.fillStyle='#1a5820';ctx.beginPath();ctx.arc(duckX+22,duckY-8+bobble,12,0,Math.PI*2);ctx.fill();
+    // Bill
+    ctx.fillStyle='#e8a820';ctx.beginPath();ctx.ellipse(duckX+34,duckY-8+bobble,8,4,0,0,Math.PI*2);ctx.fill();
+    // Eye
+    ctx.fillStyle='#f0f0f0';ctx.beginPath();ctx.arc(duckX+26,duckY-10+bobble,3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#1a1a1a';ctx.beginPath();ctx.arc(duckX+27,duckY-10+bobble,1.5,0,Math.PI*2);ctx.fill();
+    // Feet
+    ctx.fillStyle='#e8a820';
+    ctx.beginPath();ctx.moveTo(duckX+waddle-8,duckY+12+bobble);ctx.lineTo(duckX+waddle-18,duckY+18+bobble);ctx.lineTo(duckX+waddle+2,duckY+18+bobble);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(duckX-waddle+4,duckY+12+bobble);ctx.lineTo(duckX-waddle-6,duckY+18+bobble);ctx.lineTo(duckX-waddle+14,duckY+18+bobble);ctx.closePath();ctx.fill();
+  }
+  // Confused human silhouette
+  const hx=w*.78;
+  ctx.fillStyle='#1a1a2a';
+  ctx.fillRect(hx-8,h*.4,16,h*.25); // body
+  ctx.beginPath();ctx.arc(hx,h*.37,15,0,Math.PI*2);ctx.fill(); // head
+  // Raised hands in confusion
+  const handAngle=Math.sin(t*.8)*.2;
+  ctx.strokeStyle='#1a1a2a';ctx.lineWidth=8;
+  ctx.beginPath();ctx.moveTo(hx-8,h*.48);ctx.lineTo(hx-35-handAngle*20,h*.38+handAngle*15);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(hx+8,h*.48);ctx.lineTo(hx+35+handAngle*20,h*.38+handAngle*15);ctx.stroke();
+  // Question marks
+  if(Math.sin(t*2)>.3){
+    ctx.fillStyle='rgba(255,200,20,.9)';ctx.font=`bold ${h*.06}px Arial`;
+    ctx.fillText('??',hx-12,h*.3);
+  }
+},
+
+funny_slipping(ctx,w,h,t){
+  const bg=ctx.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#c8c8d8');bg.addColorStop(1,'#e0e0e8');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Ice / wet floor
+  const iceG=ctx.createLinearGradient(0,h*.7,0,h);
+  iceG.addColorStop(0,'#b8d8f0');iceG.addColorStop(1,'#a0c4e0');
+  ctx.fillStyle=iceG;ctx.fillRect(0,h*.7,w,h*.3);
+  // Sheen on ice
+  for(let i=0;i<4;i++){
+    ctx.fillStyle=`rgba(255,255,255,${.2-i*.04})`;
+    ctx.fillRect(i*w*.3,h*.7,w*.15,2);
+  }
+  // Stick figure slipping
+  const slideT=t%(Math.PI*2);
+  const personX=w*.4+Math.sin(slideT)*.04*w;
+  const personY=h*.55;
+  const tilt=Math.sin(slideT*2)*.6; // body tilt
+  ctx.save();ctx.translate(personX,personY);ctx.rotate(tilt);
+  ctx.strokeStyle='#2a2a3a';ctx.lineWidth=7;ctx.lineCap='round';
+  // Body
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,60);ctx.stroke();
+  // Head
+  ctx.beginPath();ctx.arc(0,-18,18,0,Math.PI*2);ctx.stroke();
+  // Arms flailing
+  const armAngle=Math.sin(slideT*4)*1.0;
+  ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(-45+armAngle*20,0);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(45-armAngle*20,0);ctx.stroke();
+  // Legs sliding
+  const legSplit=30+Math.sin(slideT*2)*25;
+  ctx.beginPath();ctx.moveTo(0,60);ctx.lineTo(-legSplit,90+Math.sin(slideT*3)*8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,60);ctx.lineTo(legSplit,90+Math.sin(slideT*3+1)*8);ctx.stroke();
+  // Emoji face reaction
+  ctx.fillStyle='#f8d060';ctx.beginPath();ctx.arc(0,-18,15,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a1a';ctx.beginPath();ctx.arc(-5,-22,2.5,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(5,-22,2.5,0,Math.PI*2);ctx.fill();
+  // O-shaped mouth (shock)
+  ctx.beginPath();ctx.ellipse(0,-12,5,7,0,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+  // Star burst for impact
+  if(Math.abs(Math.sin(slideT*2))>.85){
+    const stars=['⭐','💥','😱'];
+    ctx.fillStyle='rgba(255,220,20,.9)';ctx.font=`${h*.06}px Arial`;
+    ctx.fillText(stars[Math.floor(t*2)%3],personX+40,personY-30);
+  }
+  // Banana peel
+  ctx.fillStyle='#f0d020';
+  ctx.beginPath();ctx.ellipse(w*.35,h*.72,20,6,-.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#c8a810';ctx.beginPath();ctx.moveTo(w*.32,h*.7);ctx.quadraticCurveTo(w*.28,h*.68,w*.25,h*.72);ctx.lineTo(w*.26,h*.73);ctx.quadraticCurveTo(w*.29,h*.7,w*.33,h*.72);ctx.closePath();ctx.fill();
+},
+
+// ── STORYTELLING SCENES ───────────────────────────────────────────────────
+story_firelight(ctx,w,h,t){
+  ctx.fillStyle='#050208';ctx.fillRect(0,0,w,h);
+  // Stars
+  for(let i=0;i<60;i++){
+    const sx=(i*97)%w,sy=(i*61)%(h*.5);
+    ctx.fillStyle=`rgba(255,255,255,${.1+Math.sin(t*1.5+i)*.1})`;
+    ctx.beginPath();ctx.arc(sx,sy,.8,0,Math.PI*2);ctx.fill();
+  }
+  // Forest silhouette
+  ctx.fillStyle='#010305';
+  for(let i=0;i<12;i++){
+    const tx=w*(i*.09);const th=h*(.35+Math.random()*.15);
+    ctx.beginPath();ctx.moveTo(tx,h*.7);ctx.lineTo(tx+8,h*.7-th);ctx.lineTo(tx+16,h*.7);ctx.closePath();ctx.fill();
+  }
+  // Fire
+  const fx=w*.5,fy=h*.78;
+  for(let flame=0;flame<12;flame++){
+    const fh=h*(.12+Math.random()*.08);
+    const fw=20+Math.random()*20;
+    const fos=Math.sin(t*3+flame)*.06*w;
+    const flicker=Math.sin(t*5+flame*1.2)*.3;
+    const g=ctx.createRadialGradient(fx+fos,fy,0,fx+fos,fy-fh,fw);
+    const colors=['#ff4400','#ff8800','#ffcc00','#ff2200'];
+    g.addColorStop(0,`${colors[flame%4]}ee`);
+    g.addColorStop(.5,`${colors[(flame+1)%4]}88`);
+    g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.globalAlpha=.7+flicker*.3;
+    ctx.beginPath();ctx.ellipse(fx+fos,fy-fh*.5,fw*.5,fh*.5,flicker*.3,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // Log
+  ctx.fillStyle='#1a0a04';ctx.beginPath();ctx.ellipse(fx,fy,50,10,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#2a1008';ctx.beginPath();ctx.ellipse(fx-25,fy,45,10,-.5,0,Math.PI*2);ctx.fill();
+  // Fire glow on ground
+  const glow=ctx.createRadialGradient(fx,fy,0,fx,fy,w*.4);
+  glow.addColorStop(0,`rgba(255,120,20,${.15+Math.sin(t*2)*.05})`);
+  glow.addColorStop(1,'transparent');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  // Sparks floating up
+  for(let sp=0;sp<15;sp++){
+    const spx=fx+Math.sin(t*2+sp*1.4)*35;
+    const spy=fy-((t*45+sp*25)%(h*.5));
+    if(spy>fy-h*.5){
+      ctx.fillStyle=`rgba(255,160,20,${.6-((fy-spy)/(h*.5))*.6})`;
+      ctx.beginPath();ctx.arc(spx,spy,1.5,0,Math.PI*2);ctx.fill();
+    }
+  }
+  // Person silhouettes
+  [-w*.2,w*.2].forEach(ox=>{
+    ctx.fillStyle='rgba(10,5,2,.85)';
+    ctx.fillRect(fx+ox-8,h*.7,16,h*.15);
+    ctx.beginPath();ctx.arc(fx+ox,h*.68,12,0,Math.PI*2);ctx.fill();
+  });
+},
+
+story_letters(ctx,w,h,t){
+  const bg=ctx.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#1a1208');bg.addColorStop(1,'#0d0c0a');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Desk surface
+  ctx.fillStyle='#3a2010';ctx.fillRect(0,h*.65,w,h*.35);
+  // Papers / letters scattered
+  [[w*.2,h*.4,-.15],[w*.5,h*.35,.08],[w*.7,h*.45,-.05]].forEach(([px,py,ang],i)=>{
+    ctx.save();ctx.translate(px,py);ctx.rotate(ang+Math.sin(t*.3+i)*.02);
+    ctx.fillStyle='#f5edd8';ctx.fillRect(-60,-45,120,90);
+    ctx.strokeStyle='rgba(60,40,20,.3)';ctx.lineWidth=1;ctx.strokeRect(-60,-45,120,90);
+    // Text lines
+    ctx.fillStyle='rgba(40,30,20,.4)';
+    [0,1,2,3,4].forEach(l=>{ctx.fillRect(-45,-28+l*16,80+Math.random()*10,2);});
+    ctx.restore();
+  });
+  // Ink pen
+  ctx.save();ctx.translate(w*.55,h*.6);ctx.rotate(-.3+Math.sin(t*.5)*.05);
+  ctx.fillStyle='#1a1208';ctx.fillRect(-80,-3,140,6);
+  ctx.fillStyle='#c8a840';ctx.fillRect(-82,-4,20,8);
+  ctx.fillStyle='#606060';ctx.beginPath();ctx.moveTo(60,-3);ctx.lineTo(65,0);ctx.lineTo(60,3);ctx.closePath();ctx.fill();
+  ctx.restore();
+  // Candle
+  ctx.fillStyle='#f0e8d0';ctx.fillRect(w*.8-6,h*.5,12,h*.18);
+  // Flame
+  const cf=ctx.createRadialGradient(w*.8,h*.48,0,w*.8,h*.48,18);
+  cf.addColorStop(0,'rgba(255,240,100,.9)');cf.addColorStop(.5,'rgba(255,120,20,.6)');cf.addColorStop(1,'transparent');
+  ctx.fillStyle=cf;ctx.beginPath();ctx.ellipse(w*.8+Math.sin(t*3)*3,h*.45,8,18,Math.sin(t*3)*.15,0,Math.PI*2);ctx.fill();
+  // Glow
+  const candleGlow=ctx.createRadialGradient(w*.8,h*.48,0,w*.8,h*.48,w*.25);
+  candleGlow.addColorStop(0,`rgba(255,200,80,${.1+Math.sin(t*2)*.04})`);
+  candleGlow.addColorStop(1,'transparent');
+  ctx.fillStyle=candleGlow;ctx.fillRect(0,0,w,h);
+  // Reading glasses
+  ctx.strokeStyle='rgba(100,80,40,.7)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(w*.32,h*.62,15,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(w*.38,h*.62,15,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(w*.35,h*.62);ctx.lineTo(w*.35,h*.62);ctx.stroke();
+},
+
+story_journey(ctx,w,h,t){
+  const sky=ctx.createLinearGradient(0,0,0,h*.6);
+  sky.addColorStop(0,'#0d2244');sky.addColorStop(.4,'#1a3a6e');sky.addColorStop(.7,'#c06030');sky.addColorStop(1,'#e88040');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h*.6);
+  // Road perspective
+  ctx.fillStyle='#2a2a2a';
+  ctx.beginPath();ctx.moveTo(0,h);ctx.lineTo(w,h);ctx.lineTo(w*.6,h*.58);ctx.lineTo(w*.4,h*.58);ctx.closePath();ctx.fill();
+  // Road markings moving
+  for(let i=0;i<6;i++){
+    const ry=h*.62+i*(h*.065);
+    const rw=8+i*8;
+    const rx=w*.5-rw/2;
+    const dash=((t*60+i*40)%(h*.08));
+    ctx.fillStyle='rgba(255,255,200,.6)';ctx.fillRect(rx,ry-dash,rw,h*.03);
+  }
+  // Fields either side
+  [['#2a6010',h*.58,0,w*.4],['#2a6010',h*.58,w*.6,w*.4]].forEach(([c,y,x,bw])=>{
+    ctx.fillStyle=c;ctx.fillRect(x,y,bw,h*.42);
+  });
+  // Silhouette person walking into sunset
+  const px=w*.5,py=h*.65;
+  const step=Math.sin(t*3)*.015*h;
+  ctx.fillStyle='rgba(10,5,2,.9)';
+  ctx.fillRect(px-6,py,12,h*.18); // body
+  ctx.beginPath();ctx.arc(px,py-1,10,0,Math.PI*2);ctx.fill(); // head
+  // Backpack
+  ctx.beginPath();ctx.ellipse(px-8,py+8,8,12,-.2,0,Math.PI*2);ctx.fill();
+  // Legs
+  ctx.strokeStyle='rgba(10,5,2,.9)';ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(px,py+h*.18);ctx.lineTo(px-10+step*3,py+h*.28);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(px,py+h*.18);ctx.lineTo(px+10-step*3,py+h*.28);ctx.stroke();
+  // Long shadow
+  ctx.save();ctx.globalAlpha=.2;ctx.fillStyle='#000';
+  ctx.beginPath();ctx.ellipse(px,py+h*.29,30,6,0,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  // Horizon glow
+  const horizGlow=ctx.createRadialGradient(w*.5,h*.58,0,w*.5,h*.58,w*.4);
+  horizGlow.addColorStop(0,'rgba(255,140,20,.2)');horizGlow.addColorStop(1,'transparent');
+  ctx.fillStyle=horizGlow;ctx.fillRect(0,0,w,h);
+  // Quote text
+  ctx.fillStyle=`rgba(255,220,150,${.6+Math.sin(t*.5)*.2})`;
+  ctx.font=`italic ${h*.028}px Georgia`;ctx.textAlign='center';
+  ctx.fillText('"Not all who wander are lost"',w*.5,h*.18);ctx.textAlign='left';
+},
+
+story_healing(ctx,w,h,t){
+  const bg=ctx.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#0a0518');bg.addColorStop(.5,'#180a2a');bg.addColorStop(1,'#0d1428');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Stars and nebula
+  for(let i=0;i<60;i++){
+    const sx=(i*97)%w,sy=(i*71)%(h*.7);
+    const br=.15+Math.sin(t+i)*.12;
+    ctx.fillStyle=`rgba(200,180,255,${br})`;ctx.beginPath();ctx.arc(sx,sy,.8,0,Math.PI*2);ctx.fill();
+  }
+  // Nebula cloud
+  for(let n=0;n<5;n++){
+    const ng=ctx.createRadialGradient(w*(.2+n*.15),h*(.2+n*.06),0,w*(.2+n*.15),h*(.2+n*.06),w*.12);
+    const cols=['#44008888','#00448888','#88004488','#00888888','#44440088'];
+    ng.addColorStop(0,cols[n]);ng.addColorStop(1,'transparent');
+    ctx.fillStyle=ng;ctx.fillRect(0,0,w,h);
+  }
+  // Person silhouette in peaceful pose
+  const px=w*.5,py=h*.65;
+  ctx.fillStyle='rgba(80,40,140,.7)';
+  ctx.fillRect(px-7,py-h*.2,14,h*.2); // body
+  ctx.beginPath();ctx.arc(px,py-h*.22,12,0,Math.PI*2);ctx.fill();
+  // Arms out in openness
+  const armRise=Math.sin(t*.5)*.2;
+  ctx.strokeStyle='rgba(80,40,140,.7)';ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(px-7,py-h*.15);ctx.lineTo(px-45,py-h*.15-armRise*30);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(px+7,py-h*.15);ctx.lineTo(px+45,py-h*.15-armRise*30);ctx.stroke();
+  // Glowing particles emanating (healing energy)
+  for(let p=0;p<20;p++){
+    const angle=(p/20)*Math.PI*2+t*.3;
+    const radius=60+Math.sin(t*2+p)*.04*h;
+    const px2=px+Math.cos(angle)*radius;
+    const py2=py-h*.12+Math.sin(angle)*radius*.4;
+    const alpha=.3+Math.sin(t*2+p)*.2;
+    ctx.fillStyle=`rgba(180,120,255,${alpha})`;
+    ctx.beginPath();ctx.arc(px2,py2,2+Math.sin(t+p)*1,0,Math.PI*2);ctx.fill();
+  }
+  // Ground glow
+  const groundGlow=ctx.createRadialGradient(px,py,0,px,py,w*.35);
+  groundGlow.addColorStop(0,`rgba(140,80,255,${.12+Math.sin(t)*.05})`);
+  groundGlow.addColorStop(1,'transparent');
+  ctx.fillStyle=groundGlow;ctx.fillRect(0,0,w,h);
+  // Words floating
+  const words=['peace','growth','strength','healing','hope'];
+  words.forEach((word,i)=>{
+    const wx=w*(.1+i*.18)+Math.sin(t*.4+i)*.03*w;
+    const wy=h*.35+Math.sin(t*.3+i*1.2)*.04*h;
+    ctx.fillStyle=`rgba(200,160,255,${.3+Math.sin(t+i)*.15})`;
+    ctx.font=`italic ${h*.022}px Georgia`;
+    ctx.fillText(word,wx,wy);
+  });
+}
+};
+
+// ── VIDEO DATA ─────────────────────────────────────────────────────────────
+// scene: key into SCENES object
+// Each category has 8 distinct scenes that rotate through the 40 cards
+const TRAVEL_SCENES=['travel_ocean','travel_mountains','travel_forest','travel_city','travel_beach','travel_aurora','travel_desert','travel_beach'];
+const ANIMAL_SCENES=['animal_savannah','animal_ocean','animal_birds','animal_butterfly','animal_night_creatures','animal_savannah','animal_ocean','animal_birds'];
+const FOOD_SCENES=['food_sizzle','food_pour','food_baking','food_coffee','food_dessert','food_sizzle','food_pour','food_baking'];
+const FUNNY_SCENES=['funny_dog','funny_cat','funny_animals','funny_slipping','funny_dog','funny_cat','funny_animals','funny_slipping'];
+const STORY_SCENES=['story_firelight','story_letters','story_journey','story_healing','story_firelight','story_letters','story_journey','story_healing'];
+
+const DATA = [
+// TRAVEL
+{g:"Travel",e:"✈️",sc:"travel_ocean",h:"wanderlust.sana",t:"Santorini sunsets are unreal 🌅",c:"Those blue domes at golden hour #travel #greece",lk:"482K",cm:"3.1K"},
+{g:"Travel",e:"🏔️",sc:"travel_mountains",h:"altitude.arjun",t:"Mountain peaks above the clouds ☁️",c:"Nothing prepares you for this #himalayas #trek",lk:"671K",cm:"4.2K"},
+{g:"Travel",e:"🌿",sc:"travel_forest",h:"eco.explorer",t:"Lush green forest canopy 🌿",c:"The lungs of the Earth #rainforest #nature",lk:"219K",cm:"1.4K"},
+{g:"Travel",e:"🏙️",sc:"travel_city",h:"city.frames",t:"City lights at night ✨",c:"The city never sleeps #citylife #nighttime",lk:"432K",cm:"2.8K"},
+{g:"Travel",e:"🏖️",sc:"travel_beach",h:"beach.life",t:"Crystal clear beach water 🏖️",c:"Turquoise waters call to me #beach",lk:"537K",cm:"3.9K"},
+{g:"Travel",e:"🌌",sc:"travel_aurora",h:"aurora.chaser",t:"Northern lights dancing 🌌",c:"Nature's own light show #aurora",lk:"1.2M",cm:"8.9K"},
+{g:"Travel",e:"🏜️",sc:"travel_desert",h:"desert.nomad",t:"Golden sand dunes at dawn 🌄",c:"Sand dunes at sunrise #sahara #desert",lk:"287K",cm:"1.8K"},
+{g:"Travel",e:"🏖️",sc:"travel_beach",h:"bali.bliss",t:"Bali beach at golden hour 🌅",c:"The most peaceful place on earth #bali",lk:"344K",cm:"2.1K"},
+{g:"Travel",e:"🌊",sc:"travel_ocean",h:"wave.rider",t:"Massive waves in slow motion 🌊",c:"The power of the ocean #waves #slowmo",lk:"1.1M",cm:"7.2K"},
+{g:"Travel",e:"🏔️",sc:"travel_mountains",h:"cold.peaks",t:"Winter mountain landscape ❄️",c:"Silence of snow-covered mountains #winter",lk:"445K",cm:"3.0K"},
+{g:"Travel",e:"🌿",sc:"travel_forest",h:"waterfall.wow",t:"Hidden waterfall in jungle 🌿",c:"Follow the sound of water #waterfall",lk:"449K",cm:"3.1K"},
+{g:"Travel",e:"🏙️",sc:"travel_city",h:"night.city2",t:"Neon lights of the city 🌃",c:"Every street tells a story #neon #city",lk:"612K",cm:"4.1K"},
+{g:"Travel",e:"🌸",sc:"travel_beach",h:"tokyo.moments",t:"Cherry blossoms in full bloom 🌸",c:"Sakura season hits different #japan",lk:"891K",cm:"6.7K"},
+{g:"Travel",e:"🌌",sc:"travel_aurora",h:"stargazer.riya",t:"Milky Way above dark sky 🌌",c:"No light pollution no limits #milkyway",lk:"1.2M",cm:"8.9K"},
+{g:"Travel",e:"🏜️",sc:"travel_desert",h:"nomad.lens",t:"Camel caravan at sunset 🐪",c:"A thousand years of this route #camel",lk:"487K",cm:"3.2K"},
+{g:"Travel",e:"🌊",sc:"travel_ocean",h:"deep.blue",t:"Bioluminescent bay at night 💙",c:"Magic is real and it's in this bay",lk:"2.3M",cm:"15.4K"},
+{g:"Travel",e:"🌲",sc:"travel_forest",h:"forest.bather",t:"Sunlight through ancient forest 🌲",c:"Forest bathing is real science #forest",lk:"498K",cm:"3.3K"},
+{g:"Travel",e:"🏙️",sc:"travel_city",h:"city.neon3",t:"Rooftop view at blue hour 🌃",c:"The magic hour between day and night",lk:"452K",cm:"3.0K"},
+{g:"Travel",e:"🏖️",sc:"travel_beach",h:"tropical.lens",t:"Tropical paradise beach 🌺",c:"Nature's colours are unreal #tropical",lk:"295K",cm:"1.9K"},
+{g:"Travel",e:"🌸",sc:"travel_aurora",h:"bloom.chasers",t:"Lavender fields at sunrise 💜",c:"Provence in July is a dream #lavender",lk:"834K",cm:"5.8K"},
+{g:"Travel",e:"🏔️",sc:"travel_mountains",h:"valley.views",t:"Aerial mountain valley view 🏞️",c:"Perspective from above #drone #mountains",lk:"763K",cm:"5.1K"},
+{g:"Travel",e:"🌊",sc:"travel_ocean",h:"coastal.life",t:"Rocky coastline timelapse 🌊",c:"Sea carved these cliffs over centuries",lk:"367K",cm:"2.3K"},
+{g:"Travel",e:"🏜️",sc:"travel_desert",h:"arid.life",t:"Desert storm approaching at dusk 🌪️",c:"Nature's most dramatic light show #storm",lk:"512K",cm:"3.6K"},
+{g:"Travel",e:"🌿",sc:"travel_forest",h:"jungle.walk",t:"Jungle path in morning mist 🌿",c:"Every step reveals something new",lk:"319K",cm:"2.1K"},
+{g:"Travel",e:"🏖️",sc:"travel_beach",h:"island.hopper",t:"Island paradise aerial view 🏝️",c:"Some places you have to see #island",lk:"923K",cm:"6.1K"},
+{g:"Travel",e:"🌌",sc:"travel_aurora",h:"nightsky",t:"Stars wheel above mountain peaks 🌌",c:"Time-lapse of the cosmos #startrails",lk:"921K",cm:"6.3K"},
+{g:"Travel",e:"🏙️",sc:"travel_city",h:"harbour.dawn",t:"Harbour waking up at dawn ⚓",c:"Quiet before the boats leave",lk:"389K",cm:"2.6K"},
+{g:"Travel",e:"🏔️",sc:"travel_mountains",h:"ridge.runner",t:"Mountain ridge hike 🥾",c:"One foot in front of the other",lk:"362K",cm:"2.4K"},
+{g:"Travel",e:"🌊",sc:"travel_ocean",h:"reef.dive",t:"Underwater coral reef world 🐠",c:"Another universe below the surface",lk:"743K",cm:"5.2K"},
+{g:"Travel",e:"🌿",sc:"travel_forest",h:"bamboo.vibes",t:"Bamboo forest morning 🎋",c:"The sound it makes in the wind",lk:"578K",cm:"3.9K"},
+{g:"Travel",e:"🏜️",sc:"travel_desert",h:"campfire",t:"Campfire under a billion stars 🏕️",c:"The original screen time #camping",lk:"934K",cm:"6.4K"},
+{g:"Travel",e:"🏖️",sc:"travel_beach",h:"sailing.free",t:"Sailing into open ocean ⛵",c:"No destination just the horizon",lk:"391K",cm:"2.5K"},
+{g:"Travel",e:"🌌",sc:"travel_aurora",h:"aurora2",t:"Aurora above snowy landscape 🌌",c:"One of nature's greatest shows",lk:"1.5M",cm:"10.2K"},
+{g:"Travel",e:"🏙️",sc:"travel_city",h:"city.rush",t:"City at rush hour, time-lapse 🌆",c:"Eight million stories in the city",lk:"566K",cm:"3.8K"},
+{g:"Travel",e:"🌊",sc:"travel_ocean",h:"storm.watch",t:"Thunderstorm over the ocean ⛈️",c:"Power and beauty in one frame",lk:"677K",cm:"4.6K"},
+{g:"Travel",e:"🌿",sc:"travel_forest",h:"rice.terrace",t:"Rice terraces in morning mist 🌾",c:"Carved by hand over 2000 years",lk:"698K",cm:"4.8K"},
+{g:"Travel",e:"🏔️",sc:"travel_mountains",h:"dawn.patrol",t:"First light over still lake 🌅",c:"Calm before the world wakes up",lk:"634K",cm:"4.2K"},
+{g:"Travel",e:"🏜️",sc:"travel_desert",h:"flower.field",t:"Desert bloom after rain 🌸",c:"Life finds a way #desert #bloom",lk:"721K",cm:"4.9K"},
+{g:"Travel",e:"🏖️",sc:"travel_beach",h:"golden.hour",t:"Golden hour at the shore 🌅",c:"That light exists for 12 minutes",lk:"541K",cm:"3.7K"},
+{g:"Travel",e:"🌌",sc:"travel_aurora",h:"bio.bay",t:"Bioluminescence at night 💙",c:"Magic exists, you just have to look",lk:"1.8M",cm:"12.4K"},
+
+// ANIMALS (40)
+{g:"Animals",e:"🦁",sc:"animal_savannah",h:"wild.africa",t:"Lion pride at sunset 🦁",c:"King of the plains #lion #africa",lk:"1.8M",cm:"12.1K"},
+{g:"Animals",e:"🐬",sc:"animal_ocean",h:"ocean.play",t:"Dolphin pod leaps from water 🐬",c:"They look SO happy #dolphin #ocean",lk:"2.3M",cm:"15.6K"},
+{g:"Animals",e:"🦅",sc:"animal_birds",h:"raptor.watch",t:"Eagle soaring on thermal 🦅",c:"Masters of the air #eagle #raptor",lk:"1.4M",cm:"9.5K"},
+{g:"Animals",e:"🦋",sc:"animal_butterfly",h:"butterfly.garden",t:"Butterflies in flower garden 🦋",c:"Nature's most delicate dance",lk:"1.1M",cm:"7.3K"},
+{g:"Animals",e:"🌙",sc:"animal_night_creatures",h:"night.wild",t:"Fireflies at night 🌙",c:"Magic in the dark #fireflies #night",lk:"2.9M",cm:"19.7K"},
+{g:"Animals",e:"🦁",sc:"animal_savannah",h:"lion.cubs",t:"Lion cubs play at dawn 🦁",c:"Too cute for words #lion #cubs",lk:"1.6M",cm:"10.8K"},
+{g:"Animals",e:"🐠",sc:"animal_ocean",h:"reef.life",t:"Octopus changes colour 🐙",c:"Nature's LCD screen #octopus",lk:"5.1M",cm:"34.8K"},
+{g:"Animals",e:"🦩",sc:"animal_birds",h:"pink.parade",t:"Flamingo flock takes flight 🦩",c:"Pink clouds made of birds #flamingo",lk:"1.3M",cm:"8.7K"},
+{g:"Animals",e:"🌸",sc:"animal_butterfly",h:"nature.micro",t:"Butterfly close-up on flower 🦋",c:"From caterpillar to beauty",lk:"2.6M",cm:"17.8K"},
+{g:"Animals",e:"🦉",sc:"animal_night_creatures",h:"owl.watch",t:"Owl eyes glow in the dark 🦉",c:"The night shift hunter #owl",lk:"2.2M",cm:"14.9K"},
+{g:"Animals",e:"🦓",sc:"animal_savannah",h:"stripe.life",t:"Zebra herd gallops across plain 🦓",c:"Migration season is something else",lk:"1.7M",cm:"11.5K"},
+{g:"Animals",e:"🐋",sc:"animal_ocean",h:"ocean.giant",t:"Whale breaches at sunset 🐋",c:"The most dramatic entrance #whale",lk:"4.6M",cm:"31.5K"},
+{g:"Animals",e:"🦢",sc:"animal_birds",h:"swan.lake",t:"Swan glides across misty lake 🦢",c:"Effortless grace on water",lk:"1.5M",cm:"10.2K"},
+{g:"Animals",e:"🐝",sc:"animal_butterfly",h:"bee.macro",t:"Bee collecting pollen close-up 🐝",c:"The most important insect #bee",lk:"1.4M",cm:"9.6K"},
+{g:"Animals",e:"🐺",sc:"animal_night_creatures",h:"wolf.howl",t:"Wolf howls at full moon 🌕",c:"The original group chat #wolf",lk:"4.1M",cm:"28.0K"},
+{g:"Animals",e:"🦒",sc:"animal_savannah",h:"tall.tales",t:"Giraffe eats from treetop 🦒",c:"Engineering marvel right here",lk:"897K",cm:"6.1K"},
+{g:"Animals",e:"🐬",sc:"animal_ocean",h:"dolphin.bow",t:"Dolphins ride bow wave 🐬",c:"Free rides are universal",lk:"3.8M",cm:"26.0K"},
+{g:"Animals",e:"🦅",sc:"animal_birds",h:"eagle.soar",t:"Eagle soars above the clouds 🦅",c:"Born to fly #eagle",lk:"2.4M",cm:"16.5K"},
+{g:"Animals",e:"🦋",sc:"animal_butterfly",h:"monarch",t:"Monarch butterfly migration 🦋",c:"Millions of wings #monarch",lk:"3.7M",cm:"25.3K"},
+{g:"Animals",e:"🦊",sc:"animal_night_creatures",h:"fox.magic",t:"Fox kit in moonlight 🦊",c:"Pure curiosity in animal form",lk:"4.2M",cm:"28.7K"},
+{g:"Animals",e:"🐅",sc:"animal_savannah",h:"tiger.wild",t:"Tiger wades through river 🐅",c:"Power and grace in one package",lk:"3.9M",cm:"26.3K"},
+{g:"Animals",e:"🐳",sc:"animal_ocean",h:"whale.song",t:"Whale glides through deep ocean 🐳",c:"Gentle giant of the seas",lk:"3.4M",cm:"22.1K"},
+{g:"Animals",e:"🦜",sc:"animal_birds",h:"parrot.dance",t:"Parrot bobs to the music 🦜",c:"Rhythm is universal #parrot",lk:"4.8M",cm:"32.9K"},
+{g:"Animals",e:"🐸",sc:"animal_butterfly",h:"micro.wild",t:"Tree frog on leaf close-up 🐸",c:"Tiny but mighty #frog #macro",lk:"2.8M",cm:"19.1K"},
+{g:"Animals",e:"🐺",sc:"animal_night_creatures",h:"wolf.pack",t:"Wolf pack runs through snow 🐺",c:"The original family unit",lk:"2.6M",cm:"17.8K"},
+{g:"Animals",e:"🐘",sc:"animal_savannah",h:"elephant.mud",t:"Elephant mud bath party 🐘",c:"Cooling down and loving life",lk:"5.8M",cm:"39.7K"},
+{g:"Animals",e:"🦦",sc:"animal_ocean",h:"otter.float",t:"Sea otter floats on its back 🦦",c:"Living its absolute best life",lk:"6.7M",cm:"45.2K"},
+{g:"Animals",e:"🦢",sc:"animal_birds",h:"swan.fly",t:"Swan takes off from water 🦢",c:"The takeoff is pure ballet",lk:"1.9M",cm:"13.0K"},
+{g:"Animals",e:"🐛",sc:"animal_butterfly",h:"emerge",t:"Butterfly emerges from chrysalis 🦋",c:"Patience required for transformation",lk:"6.4M",cm:"43.8K"},
+{g:"Animals",e:"🦉",sc:"animal_night_creatures",h:"bat.flight",t:"Bats emerge at dusk 🦇",c:"Nature's twilight fliers",lk:"2.2M",cm:"15.0K"},
+{g:"Animals",e:"🐆",sc:"animal_savannah",h:"leopard.stalk",t:"Leopard through the grass 🐆",c:"Silent and swift #leopard",lk:"3.1M",cm:"21.2K"},
+{g:"Animals",e:"🐬",sc:"animal_ocean",h:"seal.swim",t:"Seals playing underwater 🦭",c:"Underwater acrobats #seal",lk:"2.5M",cm:"17.1K"},
+{g:"Animals",e:"🦩",sc:"animal_birds",h:"heron.still",t:"Heron stands perfectly still 🦩",c:"Patience is a superpower",lk:"1.6M",cm:"10.9K"},
+{g:"Animals",e:"🦋",sc:"animal_butterfly",h:"bee.swarm",t:"Honey bees build the hive 🐝",c:"Perfect architecture from nature",lk:"1.8M",cm:"12.3K"},
+{g:"Animals",e:"🦊",sc:"animal_night_creatures",h:"firefly",t:"Fireflies light up the night 🌙",c:"Nature's fairy lights #firefly",lk:"5.9M",cm:"40.4K"},
+{g:"Animals",e:"🐘",sc:"animal_savannah",h:"memory.lane",t:"Elephant herd at river 🐘",c:"They remember every path",lk:"4.3M",cm:"29.4K"},
+{g:"Animals",e:"🐙",sc:"animal_ocean",h:"deep.creature",t:"Jellyfish drifts in deep ocean 🪼",c:"Ancient and beautiful",lk:"3.2M",cm:"21.9K"},
+{g:"Animals",e:"🦅",sc:"animal_birds",h:"pelican.dive",t:"Pelican dives for fish 🐟",c:"Precision fishing #pelican",lk:"2.1M",cm:"14.3K"},
+{g:"Animals",e:"🦋",sc:"animal_butterfly",h:"hummingbird",t:"Hummingbird at flower 🌸",c:"Fastest wings in the game",lk:"3.5M",cm:"23.9K"},
+{g:"Animals",e:"🦁",sc:"animal_savannah",h:"pride.sunset",t:"Lion pride watches sunset together 🌅",c:"Family first always #lion",lk:"4.7M",cm:"32.1K"},
+
+// FOOD (40)
+{g:"Food",e:"🥩",sc:"food_sizzle",h:"grill.master",t:"Steak sizzles on cast iron 🥩",c:"Watch that crust form #steak",lk:"4.2M",cm:"28.8K"},
+{g:"Food",e:"🍯",sc:"food_pour",h:"honey.pour",t:"Raw honey poured slowly 🍯",c:"Most satisfying pour ever #honey",lk:"5.3M",cm:"36.2K"},
+{g:"Food",e:"🥐",sc:"food_baking",h:"boulangerie",t:"Bread fresh from the oven 🥐",c:"That crust sounds like success",lk:"2.7M",cm:"18.5K"},
+{g:"Food",e:"☕",sc:"food_coffee",h:"latte.art",t:"Barista draws latte art ☕",c:"Art in a cup #latteart",lk:"3.4M",cm:"23.3K"},
+{g:"Food",e:"🍫",sc:"food_dessert",h:"lava.cake",t:"Chocolate lava flows from fondant 🍫",c:"That moment the centre reveals",lk:"3.2M",cm:"21.9K"},
+{g:"Food",e:"🍕",sc:"food_sizzle",h:"pizza.naples",t:"Wood-fired pizza bubbles 🍕",c:"750F oven 90 seconds perfection",lk:"1.4M",cm:"9.6K"},
+{g:"Food",e:"🍜",sc:"food_pour",h:"ramen.pour",t:"Ramen broth poured over noodles 🍜",c:"18 hours in this bowl #ramen",lk:"923K",cm:"6.3K"},
+{g:"Food",e:"🧁",sc:"food_baking",h:"pastry.swirl",t:"Buttercream swirled on cupcake 🧁",c:"The SWIRL #buttercream #cake",lk:"4.9M",cm:"33.5K"},
+{g:"Food",e:"☕",sc:"food_coffee",h:"pour.over",t:"Pour-over coffee in slow motion ☕",c:"The bloom the pour the wait",lk:"2.5M",cm:"17.1K"},
+{g:"Food",e:"🍰",sc:"food_dessert",h:"slice.reveal",t:"Perfect cake slice revealed 🍰",c:"That layer moment #cake",lk:"4.7M",cm:"32.1K"},
+{g:"Food",e:"🥩",sc:"food_sizzle",h:"smash.burger",t:"Smash burger seared slow-mo 🍔",c:"The smash the sizzle the steam",lk:"5.3M",cm:"36.2K"},
+{g:"Food",e:"🍫",sc:"food_pour",h:"chocolate.drizzle",t:"Chocolate drizzled over everything 🍫",c:"There's no such thing as too much",lk:"3.6M",cm:"24.6K"},
+{g:"Food",e:"🍝",sc:"food_baking",h:"fresh.pasta",t:"Fresh pasta hand-rolled 🍝",c:"00 flour eggs time love #pasta",lk:"3.6M",cm:"24.6K"},
+{g:"Food",e:"☕",sc:"food_coffee",h:"morning.cup",t:"First coffee of the morning ☕",c:"The cup that starts everything",lk:"2.3M",cm:"15.7K"},
+{g:"Food",e:"🍮",sc:"food_dessert",h:"creme.brulee",t:"Crème brûlée torched golden 🍮",c:"The crack is the whole point 🔥",lk:"6.1M",cm:"41.8K"},
+{g:"Food",e:"🥩",sc:"food_sizzle",h:"bbq.ribs",t:"BBQ ribs glazed over fire 🥩",c:"Low and slow wins every time",lk:"2.9M",cm:"19.8K"},
+{g:"Food",e:"🍯",sc:"food_pour",h:"honey2",t:"Honeycomb drips slowly 🍯",c:"Straight from the hive #honey",lk:"4.1M",cm:"28.1K"},
+{g:"Food",e:"🥐",sc:"food_baking",h:"croissant",t:"Croissant layers pulled apart 🥐",c:"729 layers of patience",lk:"3.7M",cm:"25.4K"},
+{g:"Food",e:"☕",sc:"food_coffee",h:"espresso",t:"Espresso shot pulled perfectly ☕",c:"Strong. Hot. Necessary. #espresso",lk:"2.8M",cm:"19.2K"},
+{g:"Food",e:"🍫",sc:"food_dessert",h:"truffle.roll",t:"Chocolate truffles rolled in cocoa 🍫",c:"Five ingredients infinite love",lk:"1.3M",cm:"8.9K"},
+{g:"Food",e:"🍕",sc:"food_sizzle",h:"cheese.pull",t:"Pizza cheese pull in slow-mo 🍕",c:"That stretch #cheesepull #pizza",lk:"8.7M",cm:"59.6K"},
+{g:"Food",e:"🍜",sc:"food_pour",h:"broth.steam",t:"Steam rises from hot broth 🍜",c:"Even the steam looks delicious",lk:"1.8M",cm:"12.3K"},
+{g:"Food",e:"🧇",sc:"food_baking",h:"pancake.stack",t:"Pancake stack with syrup 🥞",c:"Gravity is the best sauce",lk:"2.1M",cm:"14.4K"},
+{g:"Food",e:"☕",sc:"food_coffee",h:"chai.india",t:"Masala chai pulled Indian style 🫖",c:"No recipe all instinct #chai",lk:"3.8M",cm:"26.0K"},
+{g:"Food",e:"🍰",sc:"food_dessert",h:"mirror.glaze",t:"Mirror glaze poured over cake 🌺",c:"When dessert is also fine art",lk:"7.2M",cm:"49.3K"},
+{g:"Food",e:"🍳",sc:"food_sizzle",h:"eggs.perfect",t:"Perfectly fried eggs in butter 🍳",c:"Simple and flawless #eggs",lk:"3.1M",cm:"21.2K"},
+{g:"Food",e:"🍯",sc:"food_pour",h:"caramel.pour",t:"Caramel sauce cascades slowly 🍯",c:"The colour of perfection",lk:"4.4M",cm:"30.1K"},
+{g:"Food",e:"🍩",sc:"food_baking",h:"donut.glaze",t:"Glaze poured over fresh donuts 🍩",c:"I could watch this forever",lk:"1.6M",cm:"11.0K"},
+{g:"Food",e:"☕",sc:"food_coffee",h:"latte.foam",t:"Perfect foam on flat white ☕",c:"Microfoam perfection #coffee",lk:"2.2M",cm:"15.1K"},
+{g:"Food",e:"🍮",sc:"food_dessert",h:"panna.cotta",t:"Panna cotta jiggles perfectly 🍮",c:"The jiggle test #pannacotta",lk:"3.5M",cm:"23.9K"},
+{g:"Food",e:"🥩",sc:"food_sizzle",h:"korean.bbq",t:"Korean BBQ sizzling at table 🥩",c:"The sizzle is the best song",lk:"5.1M",cm:"34.9K"},
+{g:"Food",e:"🍜",sc:"food_pour",h:"tahini.drizzle",t:"Tahini drizzled in slow arcs 🍜",c:"Sesame magic #tahini",lk:"1.4M",cm:"9.6K"},
+{g:"Food",e:"🥐",sc:"food_baking",h:"sourdough",t:"Sourdough loaf sliced open 🥐",c:"That crumb structure though",lk:"3.3M",cm:"22.6K"},
+{g:"Food",e:"☕",sc:"food_coffee",h:"Turkish.coffee",t:"Turkish coffee prepared on sand ☕",c:"Ceremony in a cup #Turkish",lk:"3.2M",cm:"21.9K"},
+{g:"Food",e:"🍫",sc:"food_dessert",h:"chocolate.fountain",t:"Chocolate fountain shimmers 🍫",c:"Indulgence has a shape",lk:"4.8M",cm:"32.9K"},
+{g:"Food",e:"🍕",sc:"food_sizzle",h:"dough.toss",t:"Pizza dough tossed in air 🍕",c:"Confidence of a pizza chef",lk:"6.2M",cm:"42.5K"},
+{g:"Food",e:"🍯",sc:"food_pour",h:"matcha.pour",t:"Matcha poured over ice 🍵",c:"Colour and calm #matcha",lk:"2.7M",cm:"18.5K"},
+{g:"Food",e:"🥞",sc:"food_baking",h:"waffle.crisp",t:"Waffle fresh from the iron 🧇",c:"The grid pattern is everything",lk:"2.4M",cm:"16.4K"},
+{g:"Food",e:"☕",sc:"food_coffee",h:"affogato",t:"Espresso poured over gelato ☕🍦",c:"The best combination in existence",lk:"5.5M",cm:"37.7K"},
+{g:"Food",e:"🍮",sc:"food_dessert",h:"tart.reveal",t:"Fruit tart slice reveal 🍮",c:"Layers upon layers of flavour",lk:"2.9M",cm:"19.8K"},
+
+// FUNNY (40)
+{g:"Funny",e:"😂",sc:"funny_dog",h:"puppy.chaos",t:"Dog zooms around for no reason 😂",c:"Happiness cannot be contained",lk:"11.3M",cm:"77.5K"},
+{g:"Funny",e:"🤣",sc:"funny_cat",h:"cat.judge",t:"Cat stares disapprovingly 🤣",c:"5 out of 10 needs work #cat",lk:"9.2M",cm:"63.0K"},
+{g:"Funny",e:"😂",sc:"funny_animals",h:"duck.line",t:"Ducks march in perfect single file 😂",c:"Outstanding organisation skills",lk:"7.1M",cm:"48.7K"},
+{g:"Funny",e:"🤣",sc:"funny_slipping",h:"physics.fail",t:"Gravity claims another victim 🤣",c:"The banana peel was right there",lk:"8.7M",cm:"59.6K"},
+{g:"Funny",e:"😂",sc:"funny_dog",h:"ball.please",t:"Dog NEEDS the ball immediately 😂",c:"The desperation is real #dog",lk:"10.7M",cm:"73.3K"},
+{g:"Funny",e:"🤣",sc:"funny_cat",h:"cat.push",t:"Cat slowly pushes cup off desk 🤣",c:"Full eye contact. Deliberate.",lk:"12.1M",cm:"82.9K"},
+{g:"Funny",e:"😂",sc:"funny_animals",h:"goat.drama",t:"Fainting goats being dramatic 😂",c:"Nature's gift to comedy #goat",lk:"8.9M",cm:"61.0K"},
+{g:"Funny",e:"🤣",sc:"funny_slipping",h:"confident.recovery",t:"The confident recovery 🤣",c:"Zero evidence anything happened",lk:"6.2M",cm:"42.5K"},
+{g:"Funny",e:"😂",sc:"funny_dog",h:"corgi.zoomies",t:"Corgi zooms with zero traction 😂",c:"No grip full speed zero regrets",lk:"17.3M",cm:"118.5K"},
+{g:"Funny",e:"🤣",sc:"funny_cat",h:"cat.bag",t:"Cat investigates paper bag 🤣",c:"Threat detected and defeated",lk:"7.6M",cm:"52.1K"},
+{g:"Funny",e:"😂",sc:"funny_animals",h:"pigeon.owns",t:"Pigeon absolutely owns the street 😂",c:"Confidence level: pigeon",lk:"6.2M",cm:"42.5K"},
+{g:"Funny",e:"🤣",sc:"funny_slipping",h:"ice.lesson",t:"Surprise ice patch life lesson 🤣",c:"Hubris meets physics",lk:"9.4M",cm:"64.4K"},
+{g:"Funny",e:"😂",sc:"funny_dog",h:"dog.water",t:"Dog drinks water most inefficiently 😂",c:"Technique needs serious work",lk:"10.3M",cm:"70.6K"},
+{g:"Funny",e:"🤣",sc:"funny_cat",h:"cat.install",t:"Cat spins 8 times before sitting 🤣",c:"Installing. Please wait. 🔄",lk:"5.8M",cm:"39.7K"},
+{g:"Funny",e:"😂",sc:"funny_animals",h:"squirrel.heist",t:"Squirrel steals everything systematically 😂",c:"Calculated. Criminal. Zero remorse.",lk:"8.7M",cm:"59.6K"},
+{g:"Funny",e:"🤣",sc:"funny_slipping",h:"banana.classic",t:"A classic comedy moment 🤣",c:"Never gets old #slapstick",lk:"7.3M",cm:"50.0K"},
+{g:"Funny",e:"😂",sc:"funny_dog",h:"puppy.mirror",t:"Puppy meets his own reflection 😂",c:"INTRUDER alert #puppy",lk:"14.6M",cm:"100.0K"},
+{g:"Funny",e:"🤣",sc:"funny_cat",h:"cat.window",t:"Cat baffled by raindrops 🤣",c:"A mystery worthy of investigation",lk:"10.7M",cm:"73.3K"},
+{g:"Funny",e:"😂",sc:"funny_animals",h:"duck.chase",t:"Duck chases everyone away 😂",c:"Unbothered. Running things.",lk:"5.4M",cm:"37.0K"},
+{g:"Funny",e:"🤣",sc:"funny_slipping",h:"graceful.exit",t:"The most graceful exit 🤣",c:"Nobody saw that. Nobody.",lk:"11.4M",cm:"78.1K"},
+{g:"Funny",e:"😂",sc:"funny_dog",h:"dog.howl",t:"Dog hears song and immediately joins 😂",c:"He has been waiting for this song",lk:"13.1M",cm:"89.7K"},
+{g:"Funny",e:"🤣",sc:"funny_cat",h:"cat.gravity",t:"Cat tests gravity with one paw 🤣",c:"Research purposes only",lk:"12.3M",cm:"84.3K"},
+{g:"Funny",e:"😂",sc:"funny_animals",h:"hamster.wheel",t:"Hamster at full speed 3am 😂",c:"Training for what exactly",lk:"6.7M",cm:"45.9K"},
+{g:"Funny",e:"🤣",sc:"funny_slipping",h:"dance.floor",t:"Dance floor humbles everyone 🤣",c:"Confidence was at max",lk:"8.6M",cm:"58.9K"},
+{g:"Funny",e:"😂",sc:"funny_dog",h:"dog.tail",t:"Dog chases tail for 20 seconds 😂",c:"So close every single time",lk:"9.1M",cm:"62.3K"},
+{g:"Funny",e:"🤣",sc:"funny_cat",h:"cat.laser",t:"Cat absolutely fixated on laser 🤣",c:"The dot will be caught today",lk:"8.2M",cm:"56.2K"},
+{g:"Funny",e:"😂",sc:"funny_animals",h:"bird.steal",t:"Bird steals entire sandwich 😂",c:"Bold. We respect it. #seagull",lk:"11.4M",cm:"78.1K"},
+{g:"Funny",e:"🤣",sc:"funny_slipping",h:"stairs.logic",t:"Stairs were unexpected today 🤣",c:"The floor came up suddenly",lk:"9.4M",cm:"64.4K"},
+{g:"Funny",e:"😂",sc:"funny_dog",h:"dog.downhill",t:"Dog outruns his own legs downhill 😂",c:"The legs stopped listening",lk:"13.1M",cm:"89.7K"},
+{g:"Funny",e:"🤣",sc:"funny_cat",h:"cat.nap",t:"Cat falls asleep sitting up 🤣",c:"The power nap strategy",lk:"5.8M",cm:"39.7K"},
+{g:"Funny",e:"😂",sc:"funny_animals",h:"goose.evacuation",t:"Goose evacuates entire park 😂",c:"No warning given #goose",lk:"15.2M",cm:"104K"},
+{g:"Funny",e:"🤣",sc:"funny_slipping",h:"treadmill.moment",t:"Treadmill teaches humility 🤣",c:"Speed was set too high",lk:"12.3M",cm:"84.3K"},
+{g:"Funny",e:"😂",sc:"funny_dog",h:"dog.sofa",t:"Dog refuses to leave sofa 😂",c:"The protest was effective",lk:"7.3M",cm:"50.0K"},
+{g:"Funny",e:"🤣",sc:"funny_cat",h:"cat.box",t:"Cat squeezes into tiny box 🤣",c:"If I fits I sits #cat",lk:"7.6M",cm:"52.1K"},
+{g:"Funny",e:"😂",sc:"funny_animals",h:"bunny.joy",t:"Bunny does binkies across garden 😂",c:"Pure unbridled joy #bunny",lk:"8.6M",cm:"58.9K"},
+{g:"Funny",e:"🤣",sc:"funny_slipping",h:"puddle.lesson",t:"That puddle had depth 🤣",c:"Footwear choice reconsidered",lk:"10.9M",cm:"74.7K"},
+{g:"Funny",e:"😂",sc:"funny_dog",h:"dog.hiccup",t:"Dog gets hiccups and panics 😂",c:"Betrayal of one's own body",lk:"14.6M",cm:"100.0K"},
+{g:"Funny",e:"🤣",sc:"funny_cat",h:"cat.suspicious",t:"Cat finds bag deeply suspicious 🤣",c:"Threat assessment in progress",lk:"9.4M",cm:"64.4K"},
+{g:"Funny",e:"😂",sc:"funny_animals",h:"crow.plan",t:"Crow has a very specific plan 😂",c:"The planning involved is concerning",lk:"6.9M",cm:"47.3K"},
+{g:"Funny",e:"🤣",sc:"funny_slipping",h:"slow.motion",t:"In slow motion, everything is art 🤣",c:"Frame by frame beauty",lk:"7.9M",cm:"54.1K"},
+
+// STORYTELLING (41)
+{g:"Storytelling",e:"📖",sc:"story_firelight",h:"baker.life",t:"Quit my job to bake sourdough 📖",c:"Best decision I ever made 🍞",lk:"2.3M",cm:"15.8K"},
+{g:"Storytelling",e:"🌍",sc:"story_journey",h:"solo.traveler",t:"Solo female traveler — the truth 🌍",c:"Honest after 30 countries",lk:"1.8M",cm:"12.3K"},
+{g:"Storytelling",e:"💌",sc:"story_letters",h:"grandmother.letters",t:"Found grandmother's 1962 love letters 💌",c:"Hidden in a trunk since 1962 🥺",lk:"4.1M",cm:"28.1K"},
+{g:"Storytelling",e:"🏥",sc:"story_healing",h:"burnout.truth",t:"Surviving burnout — what nobody tells you",c:"The signs I completely missed 😔",lk:"5.7M",cm:"39.1K"},
+{g:"Storytelling",e:"🐕",sc:"story_firelight",h:"rescue.dog",t:"Rescue dog's transformation 🐕",c:"From terrified to trusting 🐾",lk:"7.2M",cm:"49.3K"},
+{g:"Storytelling",e:"🎓",sc:"story_journey",h:"first.gen",t:"First generation college student 🎓",c:"Parents didn't know what a degree was",lk:"3.4M",cm:"23.3K"},
+{g:"Storytelling",e:"🌱",sc:"story_letters",h:"urban.farm",t:"Started a terrace farm in my city 🌱",c:"12 vegetable varieties in 400 sq ft",lk:"2.1M",cm:"14.4K"},
+{g:"Storytelling",e:"💔",sc:"story_healing",h:"healing.alone",t:"Learning to be okay being alone 💔",c:"The thing nobody taught us 🌙",lk:"6.8M",cm:"46.6K"},
+{g:"Storytelling",e:"🏔️",sc:"story_journey",h:"70yr.climb",t:"70-year-old at Everest Base Camp 🏔️",c:"Her first passport was at 65 #inspire",lk:"3.9M",cm:"26.7K"},
+{g:"Storytelling",e:"🎵",sc:"story_firelight",h:"musician.54",t:"Street musician discovered at 54 🎵",c:"Playing for 20 years before anyone noticed",lk:"2.7M",cm:"18.5K"},
+{g:"Storytelling",e:"🌟",sc:"story_letters",h:"500.villages",t:"Built a library for 500 villages 🌟",c:"No degree. Just books and a bicycle.",lk:"4.5M",cm:"30.8K"},
+{g:"Storytelling",e:"💼",sc:"story_journey",h:"3.failures",t:"Failed 3 businesses before one worked 💼",c:"The lessons were expensive 😅",lk:"3.1M",cm:"21.2K"},
+{g:"Storytelling",e:"🎗️",sc:"story_healing",h:"marathon.survivor",t:"Cancer survivor runs her first marathon 🎗️",c:"Three years ago she couldn't walk",lk:"8.1M",cm:"55.5K"},
+{g:"Storytelling",e:"🧠",sc:"story_firelight",h:"ocd.reality",t:"Living with OCD — the real story 🧠",c:"Not what TV shows you",lk:"4.6M",cm:"31.5K"},
+{g:"Storytelling",e:"👴",sc:"story_letters",h:"pilgrimage",t:"Man walks 1000km pilgrimage at 80 👴",c:"Promised his wife he'd do it 🙏",lk:"5.3M",cm:"36.3K"},
+{g:"Storytelling",e:"🌺",sc:"story_journey",h:"4am.flowers",t:"Flower seller — a day in her life 🌺",c:"She's been there since you were asleep",lk:"2.4M",cm:"16.4K"},
+{g:"Storytelling",e:"🎭",sc:"story_healing",h:"diary.found",t:"Found a 1972 diary in my new flat 🎭",c:"A whole life I'll never know",lk:"6.7M",cm:"45.9K"},
+{g:"Storytelling",e:"🏡",sc:"story_firelight",h:"city.village",t:"Moved from city to village — year one 🏡",c:"Everything they said was wrong",lk:"3.2M",cm:"21.9K"},
+{g:"Storytelling",e:"🎻",sc:"story_letters",h:"art.loss",t:"Art made from what was left behind 🎻",c:"Creation from destruction",lk:"6.1M",cm:"41.8K"},
+{g:"Storytelling",e:"🏊",sc:"story_journey",h:"para.swimmer",t:"Paralympic swimmer — the full story 🏊",c:"The accident was the beginning",lk:"5.4M",cm:"37.0K"},
+{g:"Storytelling",e:"☕",sc:"story_healing",h:"senior.cafe",t:"Coffee shop employs only senior citizens ☕",c:"They were forced to retire too early",lk:"3.7M",cm:"25.3K"},
+{g:"Storytelling",e:"🏠",sc:"story_firelight",h:"self.built",t:"Woman builds her own house 🏠",c:"YouTube, mud bricks, 18 months",lk:"4.3M",cm:"29.5K"},
+{g:"Storytelling",e:"✏️",sc:"story_letters",h:"tiny.teacher",t:"10-year-old teaches coding to elders ✏️",c:"He said they just need more time",lk:"7.8M",cm:"53.4K"},
+{g:"Storytelling",e:"🌊",sc:"story_journey",h:"ocean.keeper",t:"Surfer cleans beach every session 🌊",c:"10 years, never stopped 🏄",lk:"2.6M",cm:"17.8K"},
+{g:"Storytelling",e:"🌾",sc:"story_healing",h:"women.farm",t:"Women-led cooperative farming 🌾",c:"200 acres, zero excuses",lk:"2.9M",cm:"19.9K"},
+{g:"Storytelling",e:"🔭",sc:"story_firelight",h:"asteroid.girl",t:"Farmer's daughter discovers asteroid 🔭",c:"From a gifted telescope to NASA 🌌",lk:"4.9M",cm:"33.6K"},
+{g:"Storytelling",e:"💡",sc:"story_letters",h:"reading.driver",t:"Rickshaw driver who reads philosophy 💡",c:"400 books in 12 years 📚",lk:"6.4M",cm:"43.8K"},
+{g:"Storytelling",e:"🌙",sc:"story_journey",h:"night.nurse",t:"Night shift nurse — what nobody sees 🌙",c:"The 3am shift is its own world",lk:"7.3M",cm:"50.0K"},
+{g:"Storytelling",e:"🧳",sc:"story_healing",h:"refugee.architect",t:"Refugee child becomes architect 🧳",c:"He designs homes because he once had none",lk:"4.2M",cm:"28.8K"},
+{g:"Storytelling",e:"💃",sc:"story_firelight",h:"dancer.45",t:"Started classical dance at 45 💃",c:"My daughter dared me to try",lk:"2.2M",cm:"15.1K"},
+{g:"Storytelling",e:"📸",sc:"story_letters",h:"street.photo",t:"Street photographer — 20 years one city 📸",c:"One city, 200,000 frames",lk:"3.5M",cm:"24.0K"},
+{g:"Storytelling",e:"🌍",sc:"story_journey",h:"rural.teacher",t:"Teaching with no electricity 🌍",c:"15 years, zero complaints",lk:"3.8M",cm:"26.0K"},
+{g:"Storytelling",e:"🎤",sc:"story_healing",h:"found.voice",t:"Found their voice after years of silence 🎤",c:"The first time I sang in public",lk:"5.2M",cm:"35.6K"},
+{g:"Storytelling",e:"🌿",sc:"story_firelight",h:"forest.ranger",t:"Forest ranger's 40-year climate witness 🌿",c:"I've watched the forest change",lk:"2.8M",cm:"19.2K"},
+{g:"Storytelling",e:"🐾",sc:"story_letters",h:"blind.dog",t:"Blind dog memorises every inch of home 🐾",c:"Doesn't know she's blind. We don't tell her.",lk:"5.9M",cm:"40.4K"},
+{g:"Storytelling",e:"🎨",sc:"story_journey",h:"cave.artist",t:"Artist who lives in a cave by choice 🎨",c:"He's been here 20 years. By choice.",lk:"1.6M",cm:"11.0K"},
+{g:"Storytelling",e:"🌺",sc:"story_healing",h:"tribal.dance",t:"800-year-old tribal dance tradition 🌺",c:"Learned at 7, taught 200 children",lk:"3.1M",cm:"21.2K"},
+{g:"Storytelling",e:"🛶",sc:"story_firelight",h:"fisherman",t:"Fisherman switches to ecotourism 🛶",c:"Same boat, different livelihood 🌊",lk:"1.6M",cm:"11.0K"},
+{g:"Storytelling",e:"🌱",sc:"story_letters",h:"phd.farm",t:"PhD dropout becomes permaculture farmer 🌱",c:"Decision felt wrong, then slowly right",lk:"1.7M",cm:"11.6K"},
+{g:"Storytelling",e:"✨",sc:"story_journey",h:"frontline",t:"Social worker's 25 years on frontline ✨",c:"Still here. Still showing up 💪",lk:"4.8M",cm:"32.9K"},
+{g:"Storytelling",e:"🌏",sc:"story_healing",h:"world.walk",t:"Man walking the world for 10 years 🌏",c:"Left with a backpack. Has not stopped.",lk:"6.1M",cm:"41.8K"},
+];
+
+// ── RUNTIME ────────────────────────────────────────────────────────────────
+const AVC=['#FE2C55','#FF9800','#4CAF50','#2196F3','#9C27B0','#FF5722','#00BCD4','#E91E63'];
+let timerInt=null,secs=900;
+const FEED=[...DATA].sort(()=>Math.random()-.5);
+
+// Active animation frames per card
+const activeAnims={};
+
+const io=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    const idx=e.target.dataset.idx;
+    if(e.isIntersecting){
+      startAnim(e.target,idx);
+    } else {
+      stopAnim(idx);
+    }
+  });
+},{threshold:.55});
+
+function startAnim(card,idx){
+  stopAnim(idx);
+  const canvas=card.querySelector('canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const d=FEED[idx];
+  const sceneFn=SCENES[d.sc];
+  if(!sceneFn)return;
+  const t0=performance.now();
+  function frame(now){
+    const t=(now-t0)/1000;
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    sceneFn(ctx,w,h,t);
+    activeAnims[idx]=requestAnimationFrame(frame);
+  }
+  activeAnims[idx]=requestAnimationFrame(frame);
+}
+
+function stopAnim(idx){
+  if(activeAnims[idx]){
+    cancelAnimationFrame(activeAnims[idx]);
+    delete activeAnims[idx];
+  }
+}
+
+function go(){
+  document.getElementById('splash').style.opacity='0';
+  setTimeout(()=>{
+    document.getElementById('splash').style.display='none';
+    document.getElementById('app').style.display='block';
+  },420);
+  build();
+  timerInt=setInterval(()=>{
+    secs--;
+    const m=Math.floor(secs/60),s=secs%60;
+    document.getElementById('timer').textContent=m+':'+(s<10?'0':'')+s;
+    document.getElementById('prog').style.width=((900-secs)/900*100)+'%';
+    if(secs<=0){clearInterval(timerInt);document.getElementById('end').style.display='flex';}
+  },1000);
+}
+
+function build(){
+  const feed=document.getElementById('feed');
+  FEED.forEach((d,i)=>{
+    const card=document.createElement('div');
+    card.className='card';
+    card.dataset.idx=i;
+
+    // Canvas for animation
+    const canvas=document.createElement('canvas');
+    // Set canvas size on creation and on resize
+    const setSize=()=>{canvas.width=card.clientWidth||window.innerWidth;canvas.height=window.innerHeight;};
+    setSize();
+    window.addEventListener('resize',setSize);
+    card.appendChild(canvas);
+
+    // Overlay
+    const grd=document.createElement('div');grd.className='grd';card.appendChild(grd);
+
+    // Category badge
+    const cat=document.createElement('div');
+    cat.className='cat';cat.textContent=d.e+' '+d.g;
+    card.appendChild(cat);
+
+    // Sidebar
+    const uc=AVC[i%AVC.length];
+    const sb=document.createElement('div');sb.className='sidebar';
+    sb.innerHTML=`<div class="sb-i"><div class="av" style="background:${uc}">${d.h[0].toUpperCase()}</div></div>
+<div class="sb-i"><div class="ic" id="h${i}">❤️</div><span class="sc">${d.lk}</span></div>
+<div class="sb-i"><div class="ic">💬</div><span class="sc">${d.cm}</span></div>
+<div class="sb-i"><div class="ic">➦</div><span class="sc">Share</span></div>
+<div class="sb-i"><div class="ic">⋯</div></div>`;
+    card.appendChild(sb);
+
+    // Info
+    const info=document.createElement('div');info.className='info';
+    info.innerHTML=`<div class="usr"><span class="hdl">@${d.h}</span>
+<button class="flw" onclick="this.classList.toggle('on');this.textContent=this.classList.contains('on')?'Following':'Follow'">Follow</button></div>
+<div class="ttl">${d.t}</div><div class="cap">${d.c}</div>
+<div class="aud"><span class="disc">♪</span>&nbsp;Original sound · ${d.h}</div>`;
+    card.appendChild(info);
+
+    // Heart burst
+    const burst=document.createElement('div');burst.className='hpop';
+    burst.innerHTML='<span>❤️</span>';card.appendChild(burst);
+
+    feed.appendChild(card);
+    io.observe(card);
+
+    // Double tap
+    let last=0;
+    card.addEventListener('click',e=>{
+      if(e.target.closest('.sidebar')||e.target.closest('.info')||e.target.closest('.cat')||e.target.closest('.flw'))return;
+      const now=Date.now();
+      if(now-last<320){
+        burst.classList.add('show');
+        setTimeout(()=>burst.classList.remove('show'),750);
+        const h2=document.getElementById('h'+i);
+        if(h2){h2.style.transform='scale(1.45)';setTimeout(()=>h2.style.transform='',200);}
+      }
+      last=now;
+    });
+  });
+}
+</script>
+</body>
+</html>
